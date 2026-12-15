@@ -4,7 +4,7 @@
  * folder_path, interaction bodies, deals) never leave the server for a client.
  */
 export const CLIENT_FIRM_COLUMNS =
-  "id, name, gp_type, is_pre_firm, strategy, sectors, stage, geography, website, summary_client";
+  "id, name, gp_type, is_pre_firm, strategy, sectors, stage, geography, website, linkedin_url, summary_client";
 
 export const CLIENT_FUND_COLUMNS =
   "id, firm_id, name, target_size_low_usd_m, target_size_high_usd_m, vintage, status, first_close, final_close";
@@ -16,6 +16,10 @@ export const CLIENT_PERSON_COLUMNS = "id, firm_id, name, role, linkedin_url";
 export const CLIENT_UPDATE_COLUMNS = "id, firm_id, occurred_on, title";
 
 export const CLIENT_DOCUMENT_COLUMNS = "id, firm_id, file_name, ext, size_bytes, modified_at, is_nda";
+
+/** Signed NDAs and confidentiality agreements between Trey and a GP are legal
+ *  paperwork, not research, so clients never see them wherever they're filed. */
+export const CLIENT_HIDDEN_FILE_NAME = /(^|[^a-z])nda([^a-z]|$)|non[- ]?disclosure|confidentiality agreement/i;
 
 /** File types clients never see: saved emails contain Trey's correspondence. */
 export const CLIENT_HIDDEN_EXTS = ["eml", "msg"];
@@ -37,6 +41,7 @@ export type ClientFirm = {
   stage: string | null;
   geography: string | null;
   website: string | null;
+  linkedin_url: string | null;
   summary_client: string | null;
 };
 

@@ -4,8 +4,9 @@
 Firms are matched on their folder path and documents on their file path, so
 re-running updates records instead of duplicating them. People, funds, deals
 and interactions for each loaded firm are replaced with the latest version.
-Fields Trey sets by hand (summary_client, hidden_from_clients) are never
-overwritten.
+Fields Trey sets by hand (summary_client, hidden_from_clients, linkedin_url,
+and any firm field he edited in the portal admin) are never overwritten, and
+people he added or edited in the admin are kept.
 
 Usage: python3 load.py gp.sqlite [--only-extracted]
 
@@ -60,28 +61,58 @@ def main():
                        summary_internal=e.get("summary_internal"),
                        summary_client_draft=e.get("summary_client_draft"))
         firm_rows.append(row)
+    # Fields Trey edited in the portal admin are left as he set them.
+    edited = {}
+    paths = [r["folder_path"] for r in firm_rows]
+    for batch in chunks(paths, 200):
+        res = sb.table("firms").select("folder_path, edited_fields").in_("folder_path", batch).execute()
+        edited.update({r["folder_path"]: set(r.get("edited_fields") or []) for r in res.data if r.get("edited_fields")})
+    plain = [r for r in firm_rows if r["folder_path"] not in edited]
     remote_id = {}
-    for batch in chunks(firm_rows):
+    for batch in chunks(plain):
         res = sb.table("firms").upsert(batch, on_conflict="folder_path").execute()
         remote_id.update({r["folder_path"]: r["id"] for r in res.data})
+    # Edited firms one at a time: a batch upsert would null out the left-out fields.
+    for r in firm_rows:
+        keep = edited.get(r["folder_path"])
+        if keep:
+            row = {k: v for k, v in r.items() if k not in keep}
+            res = sb.table("firms").upsert(row, on_conflict="folder_path").execute()
+            remote_id[r["folder_path"]] = res.data[0]["id"]
+    if edited:
+        print(f"  kept hand edits on {len(edited)} firms")
     fid = {f["id"]: remote_id[f["folder_path"]] for f in firms}
     ids = list(fid.values())
 
-    # 2. Replace child records for these firms
-    for table in ("people", "funds", "deals", "interactions"):
+    # 2. Replace child records for these firms. People Trey added or edited in
+    #    the portal admin (manual = true) are kept, and extracted people that
+    #    match one of them by LinkedIn URL or name are skipped.
+    manual = {}
+    for batch in chunks(ids, 200):
+        res = sb.table("people").select("firm_id, name, linkedin_url").eq("manual", True).in_("firm_id", batch).execute()
+        for r in res.data:
+            keys = manual.setdefault(r["firm_id"], set())
+            if r.get("linkedin_url"):
+                keys.add(r["linkedin_url"].rstrip("/").lower())
+            if r.get("name"):
+                keys.add(("name", r["name"].lower()))
+    for batch in chunks(ids, 200):
+        sb.table("people").delete().in_("firm_id", batch).eq("manual", False).execute()
+    for table in ("funds", "deals", "interactions"):
         for batch in chunks(ids, 200):
             sb.table(table).delete().in_("firm_id", batch).execute()
 
     people, funds, deals = [], [], []
     for f in firms:
         rid, e = fid[f["id"]], ex.get(f["id"], {})
-        seen = set()
+        seen = set(manual.get(rid, set()))
         for p in e.get("people", []):
             url = (p.get("linkedin_url") or "").rstrip("/") or None
             key = url.lower() if url else ("name", p["name"].lower())
-            if key in seen:
+            if key in seen or ("name", p["name"].lower()) in seen:
                 continue
             seen.add(key)
+            seen.add(("name", p["name"].lower()))
             people.append({"firm_id": rid, "name": p["name"], "role": p.get("role"),
                            "linkedin_url": url, "bio": p.get("bio")})
         # LinkedIn links found by the scan that the AI step did not attach to a name

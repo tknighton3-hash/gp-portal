@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/supabase/admin";
-import { saveFirmAction } from "../../actions";
+import { saveFirmAction, savePersonAction, addPersonAction, setPersonHiddenAction } from "../../actions";
+import LinkedInLink from "@/components/LinkedInLink";
 import FirmTags from "@/components/FirmTags";
 
 export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]">) {
   const id = Number((await params).id);
   const { data: f } = await db().from("firms")
-    .select("id, name, gp_type, stage, folder_path, summary_internal, summary_client_draft, summary_client, hidden_from_clients")
+    .select("id, name, gp_type, stage, strategy, sectors, geography, website, edited_fields, folder_path, linkedin_url, summary_internal, summary_client_draft, summary_client, hidden_from_clients")
     .eq("id", id).maybeSingle();
   if (!f) notFound();
+  const { data: people } = await db().from("people")
+    .select("id, name, role, linkedin_url, manual, hidden_from_clients").eq("firm_id", id).order("id");
   return (
     <>
       <p className="small"><Link href="/admin/firms">← GP summaries</Link></p>
@@ -26,6 +29,25 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
             <textarea name="summary_client" defaultValue={f.summary_client ?? f.summary_client_draft ?? ""} rows={9} />
           </label>
           {!f.summary_client && <p className="muted small" style={{ margin: 0 }}>Pre-filled with the AI draft. Clients see nothing until you save.</p>}
+          <div className="row">
+            <label className="field" style={{ flex: 2 }}><span>Name</span><input name="name" defaultValue={f.name} required /></label>
+            <label className="field"><span>Type</span>
+              <select name="gp_type" defaultValue={f.gp_type ?? ""}><option value="">Unknown</option><option>PE</option><option>VC</option></select>
+            </label>
+            <label className="field"><span>Stage</span>
+              <select name="stage" defaultValue={f.stage ?? ""}>
+                <option value="">Unknown</option><option value="pre-firm">Pre-firm</option><option value="emerging">Emerging</option><option value="established">Established</option>
+              </select>
+            </label>
+          </div>
+          <label className="field"><span>Strategy</span><input name="strategy" defaultValue={f.strategy ?? ""} /></label>
+          <label className="field"><span>Sectors (comma-separated)</span><input name="sectors" defaultValue={(f.sectors ?? []).join(", ")} /></label>
+          <label className="field"><span>Location</span><input name="geography" defaultValue={f.geography ?? ""} placeholder="e.g. London-based; UK focus" /></label>
+          <label className="field"><span>Website</span><input name="website" defaultValue={f.website ?? ""} /></label>
+          {f.edited_fields?.length ? <p className="muted small" style={{ margin: 0 }}>Edited by you, kept on data refresh: {f.edited_fields.join(", ")}</p> : null}
+          <label className="field"><span>Company LinkedIn page (optional)</span>
+            <input name="linkedin_url" defaultValue={f.linkedin_url ?? ""} placeholder="linkedin.com/company/…" />
+          </label>
           <label className="row"><input type="checkbox" name="hidden_from_clients" defaultChecked={f.hidden_from_clients} /> Hide this GP from all clients</label>
           <div><button className="btn primary">Save</button></div>
         </form>
@@ -34,6 +56,44 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
           <p className="small" style={{ whiteSpace: "pre-wrap" }}>{f.summary_internal || <span className="muted">None</span>}</p>
         </div>
       </div>
+
+      <h2>Team</h2>
+      <p className="muted small">Clients see each person&apos;s name, role and LinkedIn button. People you add or edit here are kept when the data is re-loaded.</p>
+      <table className="list">
+        <thead><tr><th>Name</th><th>Role</th><th>LinkedIn URL</th><th /></tr></thead>
+        <tbody>
+          {(people ?? []).map((p) => (
+            <tr key={p.id} className={p.hidden_from_clients ? "muted-row" : undefined}>
+              <td colSpan={4} style={{ padding: 0 }}>
+                <div className="row" style={{ padding: ".5rem .8rem", flexWrap: "nowrap" }}>
+                  <form action={savePersonAction} className="row" style={{ flex: 1, flexWrap: "nowrap" }}>
+                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="firm_id" value={f.id} />
+                    <input name="name" defaultValue={p.name ?? ""} placeholder="Name" style={{ width: "22%" }} />
+                    <input name="role" defaultValue={p.role ?? ""} placeholder="Role" style={{ width: "28%" }} />
+                    <input name="linkedin_url" defaultValue={p.linkedin_url ?? ""} placeholder="linkedin.com/in/…" style={{ flex: 1 }} />
+                    <button className="btn small">Save</button>
+                  </form>
+                  <LinkedInLink href={p.linkedin_url} label="Open" />
+                  <form action={setPersonHiddenAction}>
+                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="firm_id" value={f.id} />
+                    <input type="hidden" name="hidden" value={p.hidden_from_clients ? "0" : "1"} />
+                    <button className="btn small">{p.hidden_from_clients ? "Show to clients" : "Hide"}</button>
+                  </form>
+                  {!p.name && !p.hidden_from_clients && <span className="tag gold" title="People without a name aren't shown to clients">No name</span>}
+                </div>
+              </td>
+            </tr>
+          ))}
+          {!people?.length && <tr><td colSpan={4} className="muted">No team members on file.</td></tr>}
+        </tbody>
+      </table>
+      <form action={addPersonAction} className="card row" style={{ marginTop: ".75rem" }}>
+        <input type="hidden" name="firm_id" value={f.id} />
+        <label className="field"><span>Name</span><input name="name" /></label>
+        <label className="field"><span>Role</span><input name="role" /></label>
+        <label className="field" style={{ flex: 1 }}><span>LinkedIn URL</span><input name="linkedin_url" placeholder="linkedin.com/in/…" /></label>
+        <button className="btn primary">Add person</button>
+      </form>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { getFirm } from "@/lib/data/portal";
 import { audit } from "@/lib/audit";
 import { fundSize, date, fileSize, titleCase } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
+import LinkedInLink from "@/components/LinkedInLink";
 
 export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
   const v = await requireViewer();
@@ -22,7 +23,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
       <h1>{firm.name}</h1>
       <div className="row" style={{ marginBottom: "1rem" }}>
         <FirmTags gpType={firm.gp_type} stage={firm.stage} hidden={v.kind === "admin" && firm.hidden_from_clients} />
-        {v.kind === "admin" && <Link className="btn small" href={`/admin/firms/${firm.id}`}>Edit in admin</Link>}
+        {v.kind === "admin" && <Link className="btn small" href={`/admin/firms/${firm.id}`}>Edit in admin (summary, team, LinkedIn)</Link>}
       </div>
       <div className="two">
         <div className="card">
@@ -38,6 +39,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
             {firm.sectors?.length ? <><dt>Sectors</dt><dd>{firm.sectors.join(", ")}</dd></> : null}
             {firm.geography && <><dt>Location</dt><dd>{firm.geography}</dd></>}
             {website && <><dt>Website</dt><dd><a href={website} target="_blank" rel="noopener noreferrer">{firm.website}</a></dd></>}
+            {firm.linkedin_url && <><dt>LinkedIn</dt><dd><LinkedInLink href={firm.linkedin_url} label="Company page" /></dd></>}
           </dl>
         </div>
       </div>
@@ -70,11 +72,9 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
             <div className="card">
               <ul className="plain">
                 {people.map((p) => (
-                  <li key={p.id}>
-                    <strong>{p.name}</strong>{p.role && <span className="muted"> · {p.role}</span>}
-                    {p.linkedin_url && /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(p.linkedin_url) && (
-                      <> · <a href={p.linkedin_url} target="_blank" rel="noopener noreferrer" className="small">LinkedIn</a></>
-                    )}
+                  <li key={p.id} className="person">
+                    <span className="who-line"><strong>{p.name}</strong>{p.role && <span className="role"> · {p.role}</span>}</span>
+                    <LinkedInLink href={p.linkedin_url} />
                   </li>
                 ))}
               </ul>
@@ -103,7 +103,10 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
           <tbody>
             {documents.map((d) => (
               <tr key={d.id}>
-                <td><Link href={`/documents/${d.id}`}>{d.file_name}</Link> {d.is_nda && <span className="tag nda">NDA</span>}</td>
+                <td>
+                  <Link href={`/documents/${d.id}`}>{d.file_name}</Link> {d.is_nda && <span className="tag nda">NDA</span>}
+                  {d.clientHidden && <span className="tag hidden" title="Clients can't see this file">{d.clientHidden} · hidden from clients</span>}
+                </td>
                 <td className="small">{(d.ext || "").toUpperCase()}</td>
                 <td className="small">{date(d.modified_at)}</td>
                 <td className="num small">{fileSize(d.size_bytes)}</td>

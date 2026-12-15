@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/viewer";
 import { audit } from "@/lib/audit";
+import { normalizeLinkedIn } from "@/lib/linkedin";
 
 const bool = (f: FormData, k: string) => f.get(k) === "on";
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -61,16 +62,43 @@ export async function removeUserAction(form: FormData) {
   revalidatePath(`/admin/clients/${clientId}`);
 }
 
+// Firm fields the extraction also fills. Editing one records it in
+// edited_fields, so ingest/load.py won't overwrite it later.
+const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website"] as const;
+
 export async function saveFirmAction(form: FormData) {
   const admin = await requireAdmin();
   const id = num(form, "id");
+  const { data: cur, error: readErr } = await db().from("firms")
+    .select("name, gp_type, stage, strategy, sectors, geography, website, edited_fields").eq("id", id).single();
+  if (readErr) throw readErr;
+  const gpType = str(form, "gp_type");
+  const next: Record<(typeof EDITABLE)[number], unknown> = {
+    name: str(form, "name") || cur.name,
+    gp_type: gpType === "PE" || gpType === "VC" ? gpType : null,
+    stage: str(form, "stage") || null,
+    strategy: str(form, "strategy") || null,
+    sectors: (() => { const l = str(form, "sectors").split(",").map((x) => x.trim()).filter(Boolean); return l.length ? l : null; })(),
+    geography: str(form, "geography") || null,
+    website: str(form, "website") || null,
+  };
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const changed = EDITABLE.filter((k) => !same(next[k], (cur as Record<string, unknown>)[k]));
   const summary = str(form, "summary_client");
-  const patch = { summary_client: summary || null, hidden_from_clients: bool(form, "hidden_from_clients"), updated_at: new Date().toISOString() };
+  const patch = {
+    ...Object.fromEntries(changed.map((k) => [k, next[k]])),
+    edited_fields: [...new Set([...(cur.edited_fields ?? []), ...changed])],
+    summary_client: summary || null,
+    hidden_from_clients: bool(form, "hidden_from_clients"),
+    linkedin_url: normalizeLinkedIn(str(form, "linkedin_url")),
+    updated_at: new Date().toISOString(),
+  };
   const { error } = await db().from("firms").update(patch).eq("id", id);
   if (error) throw error;
-  await audit(admin, "admin_change", { firmId: id, detail: `firm saved (hidden=${patch.hidden_from_clients}, summary ${summary ? "set" : "cleared"})` });
-  const next = str(form, "next");
-  if (next && /^\/admin\/firms(\/\d+)?(\?[\w=&%.+-]*)?$/.test(next)) redirect(next);
+  await audit(admin, "admin_change", {
+    firmId: id,
+    detail: `firm saved (hidden=${patch.hidden_from_clients}, summary ${summary ? "set" : "cleared"}${changed.length ? `, edited ${changed.join(", ")}` : ""})`,
+  });
   revalidatePath(`/admin/firms/${id}`);
 }
 
@@ -97,4 +125,51 @@ export async function approvePageAction(form: FormData) {
   }
   await audit(admin, "admin_change", { detail: `approved ${n} AI client summary drafts in bulk` });
   revalidatePath("/admin/firms");
+}
+
+/** Team members. Anything Trey adds or edits is marked manual, so re-loading
+ *  the extracted data keeps it. */
+export async function savePersonAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = num(form, "id");
+  const firmId = num(form, "firm_id");
+  const patch = {
+    name: str(form, "name") || null,
+    role: str(form, "role") || null,
+    linkedin_url: normalizeLinkedIn(str(form, "linkedin_url")),
+    manual: true,
+  };
+  const { error } = await db().from("people").update(patch).eq("id", id).eq("firm_id", firmId);
+  if (error) throw new Error(/duplicate/i.test(error.message) ? "Another person at this GP already has that LinkedIn link." : error.message);
+  await audit(admin, "admin_change", { firmId, detail: `edited person ${id} (${patch.name ?? ""})` });
+  revalidatePath(`/admin/firms/${firmId}`);
+}
+
+export async function addPersonAction(form: FormData) {
+  const admin = await requireAdmin();
+  const firmId = num(form, "firm_id");
+  const name = str(form, "name");
+  const linkedin = normalizeLinkedIn(str(form, "linkedin_url"));
+  if (!name && !linkedin) return;
+  const row = { firm_id: firmId, name: name || null, role: str(form, "role") || null, linkedin_url: linkedin, manual: true, hidden_from_clients: false };
+  // If the link is already on file for this GP (say, without a name), fill that row in.
+  const existing = linkedin
+    ? (await db().from("people").select("id").eq("firm_id", firmId).ilike("linkedin_url", linkedin).maybeSingle()).data
+    : null;
+  const { error } = existing
+    ? await db().from("people").update(row).eq("id", existing.id)
+    : await db().from("people").insert(row);
+  if (error) throw error;
+  await audit(admin, "admin_change", { firmId, detail: `added person ${name || linkedin}` });
+  revalidatePath(`/admin/firms/${firmId}`);
+}
+
+export async function setPersonHiddenAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = num(form, "id");
+  const firmId = num(form, "firm_id");
+  const hidden = str(form, "hidden") === "1";
+  await db().from("people").update({ hidden_from_clients: hidden, manual: true }).eq("id", id).eq("firm_id", firmId);
+  await audit(admin, "admin_change", { firmId, detail: `${hidden ? "hid" : "restored"} person ${id}` });
+  revalidatePath(`/admin/firms/${firmId}`);
 }
