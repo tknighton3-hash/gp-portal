@@ -95,6 +95,11 @@ def main():
             if fu["name"].lower() in names:
                 continue
             names.add(fu["name"].lower())
+            fu = dict(fu)
+            if "target_size_usd_m" in fu:  # records extracted before ranges were split
+                v = fu.pop("target_size_usd_m")
+                fu.setdefault("target_size_low_usd_m", v)
+                fu.setdefault("target_size_high_usd_m", v)
             funds.append({"firm_id": rid, **fu})
         deal_keys = set()
         for d in e.get("deals", []):

@@ -37,7 +37,9 @@ create table funds (
   id            bigserial primary key,
   firm_id       bigint not null references firms(id) on delete cascade,
   name          text not null,
-  target_size_usd_m numeric,
+  target_size_low_usd_m  numeric,
+  target_size_high_usd_m numeric,
+  size_quote    text,          -- source words the size came from
   vintage       int,
   status        text,          -- e.g. 'raising', 'closed', 'pre-marketing'
   first_close   date,
