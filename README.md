@@ -12,13 +12,24 @@ OneDrive stays the source of truth for files. This project reads the
   firms, documents (with NDA flags), LinkedIn profiles, dated meetings and saved
   update emails.
 
-## Run the phase 1 scan
+- `ingest/extract.py`: AI step. Sends each GP's notes and emails to Claude and
+  stores structured firms, people, funds, deals and two summaries (internal, and a
+  client draft that Trey approves before clients see it).
+- `ingest/load.py`: pushes the snapshot into Supabase. Re-runs update in place and
+  never overwrite fields Trey sets by hand.
+
+## Phase 1 pipeline
 
 ```sh
-python3 ingest/scan.py "<path to OneDrive-GPE>" gp.sqlite
+pip install -r requirements.txt
+python3 ingest/scan.py "<path to OneDrive-GPE>" gp.sqlite   # read-only, stdlib only
+python3 ingest/extract.py gp.sqlite --limit 50              # sample + cost estimate
+python3 ingest/extract.py gp.sqlite                         # all firms (resumable)
+python3 ingest/load.py gp.sqlite                            # into Supabase
 ```
 
-Only the Python standard library is used. Files are never modified.
+Environment variables: `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+Files in OneDrive are never modified.
 
 ## Access rules
 

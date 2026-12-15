@@ -11,9 +11,12 @@ create table firms (
   gp_type       gp_type not null,
   is_pre_firm   boolean not null default false, -- folder name in parentheses
   strategy      text,
+  sectors       text[],
+  stage         text,                          -- emerging, established
   geography     text,
   website       text,
   summary_internal text,                        -- from notes; never shown to clients
+  summary_client_draft text,                    -- AI draft, not visible to clients
   summary_client   text,                        -- approved by Trey for clients
   hidden_from_clients boolean not null default false,
   created_at    timestamptz not null default now(),
@@ -25,8 +28,9 @@ create table people (
   firm_id       bigint references firms(id) on delete cascade,
   name          text,
   role          text,
-  linkedin_url  text unique,
-  bio           text
+  linkedin_url  text,
+  bio           text,
+  unique (firm_id, linkedin_url)
 );
 
 create table funds (
@@ -37,7 +41,8 @@ create table funds (
   vintage       int,
   status        text,          -- e.g. 'raising', 'closed', 'pre-marketing'
   first_close   date,
-  final_close   date
+  final_close   date,
+  unique (firm_id, name)
 );
 
 create table deals (
@@ -47,7 +52,8 @@ create table deals (
   company       text,
   sector        text,
   ev_usd_m      numeric,
-  status        text
+  status        text,
+  unique (firm_id, project_name, company)
 );
 
 create table documents (
@@ -72,7 +78,8 @@ create table interactions (
   title         text,
   sender        text,
   body_excerpt  text,
-  source_document_id bigint references documents(id) on delete set null
+  source_document_id bigint references documents(id) on delete set null,
+  source_path   text
 );
 
 create table clients (

@@ -8,6 +8,8 @@ Read-only. No AI. Extracts:
   - dated meeting entries from Word notes (e.g. '8-13-24 Zoom with ...')
   - saved update emails (.eml) as interactions with sender, date and subject
 
+Also stores the full text of each note and email (table `texts`) for the AI step.
+
 Usage: python3 scan.py <onedrive_root> <out.sqlite>
 """
 import datetime as dt
@@ -38,6 +40,7 @@ create table documents (id integer primary key, firm_id integer, path text uniqu
   ext text, size_bytes integer, modified_at text, is_nda integer, is_internal_note integer);
 create table interactions (id integer primary key, firm_id integer, kind text, occurred_on text,
   title text, sender text, source_path text);
+create table texts (firm_id integer, path text, kind text, text text);
 create table errors (path text, error text);
 """
 
@@ -69,6 +72,21 @@ def parse_date(m, d, y):
         return None
 
 
+def eml_body(msg):
+    """Plain-text body of an email, falling back to stripped HTML."""
+    part = msg.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return ""
+    try:
+        body = part.get_content()
+    except (LookupError, UnicodeError):
+        body = part.get_payload(decode=True).decode("utf8", "replace")
+    if part.get_content_type() == "text/html":
+        body = re.sub(r"(?is)<(script|style).*?</\1>", " ", body)
+        body = unescape(re.sub(r"<[^>]+>", " ", body))
+    return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", body)).strip()
+
+
 def parse_eml(path):
     with open(path, "rb") as f:
         msg = email.message_from_binary_file(f, policy=email.policy.default)
@@ -80,7 +98,7 @@ def parse_eml(path):
             pass
     sender = str(msg["from"] or "")
     name, _addr = email.utils.parseaddr(sender)
-    return date, str(msg["subject"] or "").strip(), name or sender
+    return date, str(msg["subject"] or "").strip(), name or sender, eml_body(msg)
 
 
 def main(root, out):
@@ -133,6 +151,8 @@ def main(root, out):
                     try:
                         if internal:
                             lines, rels = docx_lines(fpath)
+                            db.execute("insert into texts values (?,?,?,?)",
+                                       (firm_id, rel, "note", "\n".join(lines)))
                             for i, line in enumerate(lines):
                                 for url in LINKEDIN_RE.findall(line):
                                     key = url.lower().rstrip("/")
@@ -162,7 +182,10 @@ def main(root, out):
                                         (firm_id, url.rstrip("/"), ""),
                                     )
                         elif ext == "eml":
-                            d, subject, sender = parse_eml(fpath)
+                            d, subject, sender, body = parse_eml(fpath)
+                            db.execute("insert into texts values (?,?,?,?)",
+                                       (firm_id, rel, "email",
+                                        f"From: {sender}\nDate: {d}\nSubject: {subject}\n\n{body}"))
                             if d:
                                 dates.append(d)
                             db.execute(
