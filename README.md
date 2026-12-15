@@ -15,6 +15,8 @@ OneDrive stays the source of truth for files. This project reads the
 - `ingest/extract.py`: AI step. Sends each GP's notes and emails to Claude and
   stores structured firms, people, funds, deals and two summaries (internal, and a
   client draft that Trey approves before clients see it).
+- `portal/`: the client portal and admin screens (Next.js, hosted on Vercel).
+  See `portal/README.md` for access rules and setup.
 - `ingest/load.py`: pushes the snapshot into Supabase. Re-runs update in place and
   never overwrite fields Trey sets by hand.
 

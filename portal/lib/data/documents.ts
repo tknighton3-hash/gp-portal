@@ -1,0 +1,65 @@
+import "server-only";
+import { db } from "@/lib/supabase/admin";
+import { CLIENT_HIDDEN_EXTS } from "@/lib/visibility";
+import { canSeeNda, canDownloadNda, type Viewer } from "@/lib/viewer";
+
+export type DocRow = {
+  id: number;
+  firm_id: number;
+  path: string;
+  file_name: string;
+  ext: string | null;
+  size_bytes: number | null;
+  modified_at: string | null;
+  is_nda: boolean;
+  is_internal_note: boolean;
+  firms: { id: number; name: string; hidden_from_clients: boolean };
+};
+
+export type DocDecision =
+  | { ok: true; doc: DocRow; canView: boolean; canDownload: boolean; watermark: boolean }
+  | { ok: false; doc: DocRow | null; reason: string };
+
+/** The one place that decides whether a viewer may open a document. */
+export async function checkDocument(viewer: Viewer, id: number): Promise<DocDecision> {
+  const { data } = await db()
+    .from("documents")
+    .select("id, firm_id, path, file_name, ext, size_bytes, modified_at, is_nda, is_internal_note, firms!inner(id, name, hidden_from_clients)")
+    .eq("id", id)
+    .maybeSingle();
+  const doc = data as unknown as DocRow | null;
+  if (!doc) return { ok: false, doc: null, reason: "not found" };
+  const ext = (doc.ext || "").toLowerCase();
+  const isPdf = ext === "pdf";
+  if (viewer.kind === "admin") {
+    return { ok: true, doc, canView: isPdf, canDownload: true, watermark: false };
+  }
+  if (doc.is_internal_note) return { ok: false, doc, reason: "internal note" };
+  if (doc.firms.hidden_from_clients) return { ok: false, doc, reason: "firm hidden" };
+  if (CLIENT_HIDDEN_EXTS.includes(ext)) return { ok: false, doc, reason: "file type hidden" };
+  if (doc.is_nda && !canSeeNda(viewer)) return { ok: false, doc, reason: "client not NDA-covered" };
+  if (doc.is_nda) {
+    // NDA files: PDFs open in the viewer with a watermark; downloads only if
+    // Trey turned them on for this client (and those are watermarked too).
+    return { ok: true, doc, canView: isPdf, canDownload: canDownloadNda(viewer) && isPdf, watermark: true };
+  }
+  return { ok: true, doc, canView: isPdf, canDownload: true, watermark: false };
+}
+
+const TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  zip: "application/zip",
+  mp4: "video/mp4",
+};
+
+export function contentType(ext: string | null): string {
+  return TYPES[(ext || "").toLowerCase()] || "application/octet-stream";
+}

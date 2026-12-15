@@ -1,0 +1,118 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireViewer } from "@/lib/viewer";
+import { getFirm } from "@/lib/data/portal";
+import { audit } from "@/lib/audit";
+import { fundSize, date, fileSize, titleCase } from "@/lib/format";
+import FirmTags from "@/components/FirmTags";
+
+export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
+  const v = await requireViewer();
+  const id = Number((await params).id);
+  if (!Number.isInteger(id)) notFound();
+  const data = await getFirm(v, id);
+  if (!data) notFound();
+  await audit(v, "view_firm", { firmId: id });
+  const { firm, people, funds, updates, documents, lockedNdaCount } = data;
+  const website = firm.website && /^https?:\/\//.test(firm.website) ? firm.website : firm.website ? `https://${firm.website}` : null;
+
+  return (
+    <>
+      <p className="small"><Link href="/firms">← All GPs</Link></p>
+      <h1>{firm.name}</h1>
+      <div className="row" style={{ marginBottom: "1rem" }}>
+        <FirmTags gpType={firm.gp_type} stage={firm.stage} hidden={v.kind === "admin" && firm.hidden_from_clients} />
+        {v.kind === "admin" && <Link className="btn small" href={`/admin/firms/${firm.id}`}>Edit in admin</Link>}
+      </div>
+      <div className="two">
+        <div className="card">
+          {firm.summary_client
+            ? <p className="summary" style={{ marginTop: 0 }}>{firm.summary_client}</p>
+            : <p className="muted" style={{ marginTop: 0 }}>Our summary of this GP is in preparation.</p>}
+        </div>
+        <div className="card">
+          <dl className="facts">
+            {firm.gp_type && <><dt>Type</dt><dd>{firm.gp_type === "PE" ? "Private equity" : "Venture capital"}</dd></>}
+            {firm.stage && <><dt>Stage</dt><dd>{titleCase(firm.stage)}</dd></>}
+            {firm.strategy && <><dt>Strategy</dt><dd>{firm.strategy}</dd></>}
+            {firm.sectors?.length ? <><dt>Sectors</dt><dd>{firm.sectors.join(", ")}</dd></> : null}
+            {firm.geography && <><dt>Location</dt><dd>{firm.geography}</dd></>}
+            {website && <><dt>Website</dt><dd><a href={website} target="_blank" rel="noopener noreferrer">{firm.website}</a></dd></>}
+          </dl>
+        </div>
+      </div>
+
+      {funds.length > 0 && (
+        <>
+          <h2>Funds</h2>
+          <table className="list">
+            <thead><tr><th>Fund</th><th>Status</th><th className="num">Target size</th><th>Vintage</th><th>First close</th><th>Final close</th></tr></thead>
+            <tbody>
+              {funds.map((f) => (
+                <tr key={f.id}>
+                  <td>{f.name}</td>
+                  <td>{f.status && f.status !== "unknown" ? titleCase(f.status) : "—"}</td>
+                  <td className="num">{fundSize(f.target_size_low_usd_m, f.target_size_high_usd_m)}</td>
+                  <td>{f.vintage ?? "—"}</td>
+                  <td>{date(f.first_close) || "—"}</td>
+                  <td>{date(f.final_close) || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      <div className="two">
+        {people.length > 0 && (
+          <section>
+            <h2>Team</h2>
+            <div className="card">
+              <ul className="plain">
+                {people.map((p) => (
+                  <li key={p.id}>
+                    <strong>{p.name}</strong>{p.role && <span className="muted"> · {p.role}</span>}
+                    {p.linkedin_url && /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(p.linkedin_url) && (
+                      <> · <a href={p.linkedin_url} target="_blank" rel="noopener noreferrer" className="small">LinkedIn</a></>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+        {updates.length > 0 && (
+          <section>
+            <h2>Updates</h2>
+            <div className="card">
+              <ul className="plain">
+                {updates.map((u) => (
+                  <li key={u.id}><span className="muted small">{date(u.occurred_on)}</span><div>{u.title}</div></li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <h2>Documents</h2>
+      {documents.length === 0 && lockedNdaCount === 0 && <p className="muted">No documents yet.</p>}
+      {documents.length > 0 && (
+        <table className="list">
+          <thead><tr><th>File</th><th>Type</th><th>Date</th><th className="num">Size</th></tr></thead>
+          <tbody>
+            {documents.map((d) => (
+              <tr key={d.id}>
+                <td><Link href={`/documents/${d.id}`}>{d.file_name}</Link> {d.is_nda && <span className="tag nda">NDA</span>}</td>
+                <td className="small">{(d.ext || "").toUpperCase()}</td>
+                <td className="small">{date(d.modified_at)}</td>
+                <td className="num small">{fileSize(d.size_bytes)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {lockedNdaCount > 0 && <p className="muted small">{lockedNdaCount} further document{lockedNdaCount > 1 ? "s are" : " is"} available to NDA-covered clients.</p>}
+    </>
+  );
+}
