@@ -1,6 +1,7 @@
 # Client portal
 
-Read-only Next.js portal for clients, plus admin screens for Trey. It reads the
+Read-only Next.js portal for clients, plus admin screens for Trey, hosted on
+Vercel Pro under its own domain. It reads the
 Supabase data that `ingest/` loads and streams documents from OneDrive on demand.
 
 ## How access works
@@ -32,20 +33,38 @@ Supabase data that `ingest/` loads and streams documents from OneDrive on demand
 
 ## Setup
 
-1. **Database:** run `db/migrations/005_portal_access.sql` in the Supabase SQL editor.
-2. **Supabase Auth** (Authentication in the Supabase dashboard):
-   - Sign In / Providers → Email: on. Turn **off** "Allow new users to sign up".
-   - Emails → Templates → Magic Link: include the code, for example
+The portal runs on its own domain, bought through Vercel with DNS managed in
+Vercel, so nothing on the company domain (and its Microsoft 365 email records)
+is touched. The same domain sends the sign-in emails through Resend.
+
+1. **Database:** run `db/migrations/005_portal_access.sql` in the Supabase SQL
+   editor. (Done 15 Dec 2026.)
+2. **Vercel Pro:** sign up at vercel.com with GitHub, choose Pro, and import
+   `gp-portal` with Root Directory set to `portal`. Add the environment variables
+   below (the Microsoft ones can be added later), then deploy.
+3. **Portal domain:** in Vercel, Domains → Buy a domain (for example
+   `gpeadvisoryportal.com`), then add it to the project under Settings → Domains.
+   Vercel manages its DNS.
+4. **Email sender (Resend, free plan):** in Resend, Domains → Add Domain → the
+   portal domain. Add the DNS records Resend shows in Vercel (Domains → the
+   domain → DNS Records), then Verify. Create an API key with sending access.
+5. **Supabase Auth** (Authentication in the Supabase dashboard):
+   - Sign In / Providers: Email on; **Allow new users to sign up** off.
+   - Emails → Templates → Magic Link: subject `Your sign-in code`, body
      `<p>Your sign-in code is <strong>{{ .Token }}</strong></p>`.
-   - Emails → SMTP: add your own sender (Supabase's built-in sender is limited to a
-     few emails an hour and is meant for testing).
-   - URL Configuration: set Site URL to the portal's address.
-3. **Microsoft 365** (read-only OneDrive access): in Entra admin center → App
-   registrations → New registration ("GP Portal"). Under API permissions add Microsoft
-   Graph → Application permissions → `Files.Read.All`, then Grant admin consent. Under
-   Certificates & secrets create a client secret.
-4. **Vercel:** import the GitHub repo, set Root Directory to `portal`, add the
-   environment variables below, deploy, then add your domain.
+   - Emails → SMTP Settings: custom SMTP on; sender `portal@<portal domain>`;
+     host `smtp.resend.com`, port `465`, username `resend`, password = the Resend
+     API key.
+   - URL Configuration: Site URL `https://<portal domain>`; add
+     `https://<portal domain>/auth/callback` to Redirect URLs.
+6. **Microsoft 365** (read-only OneDrive access): in Entra admin center → App
+   registrations → New registration ("GP Portal"). Under API permissions add
+   Microsoft Graph → Application permissions → `Files.Read.All`, then Grant admin
+   consent. Under Certificates & secrets create a client secret. Put the IDs and
+   secret in Vercel's environment variables and redeploy.
+
+Secrets (Supabase service key, Resend key, Microsoft secret) go only into Vercel
+or Supabase settings, never into the repo or a chat.
 
 ## Environment variables
 
