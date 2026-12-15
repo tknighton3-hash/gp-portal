@@ -5,3 +5,9 @@
 __pycache__/
 .DS_Store
 node_modules/
+
+# LinkedIn export and outputs (personal data)
+Connections.csv
+*connections*.csv
+linkedin_*.json
+linkedin_*.csv
