@@ -1,0 +1,42 @@
+import { requireViewer } from "@/lib/viewer";
+import { db } from "@/lib/supabase/admin";
+import { geocode } from "@/lib/geo/geocode";
+import GpGlobe, { type MapPoint } from "@/components/GpGlobe";
+
+type Row = { id: number; name: string; gp_type: "PE" | "VC" | null; geography: string | null };
+
+async function allFirms(clientView: boolean): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    let q = db().from("firms").select("id, name, gp_type, geography");
+    if (clientView) q = q.eq("hidden_from_clients", false);
+    const { data, error } = await q.order("id").range(from, from + 999);
+    if (error) throw error;
+    rows.push(...((data ?? []) as Row[]));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
+export default async function MapPage() {
+  const v = await requireViewer();
+  const firms = await allFirms(v.kind === "client");
+  const points = new Map<string, MapPoint>();
+  let unplaced = 0;
+  for (const f of firms) {
+    const place = geocode(f.geography);
+    if (!place) { unplaced++; continue; }
+    const key = `${place.lat.toFixed(2)},${place.lng.toFixed(2)}`;
+    const p = points.get(key) ?? { key, lat: place.lat, lng: place.lng, label: place.label, precision: place.precision, firms: [] };
+    p.firms.push({ id: f.id, name: f.name, type: f.gp_type });
+    points.set(key, p);
+  }
+  return (
+    <>
+      <h1>Where our GPs are</h1>
+      <p className="muted">Located from each GP&apos;s stated base. Dashed rings are GPs that list only a country or region.</p>
+      <div style={{ marginTop: "1rem" }}>
+        <GpGlobe points={[...points.values()]} unplaced={unplaced} />
+      </div>
+    </>
+  );
+}
