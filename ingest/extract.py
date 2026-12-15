@@ -14,7 +14,9 @@ Needs ANTHROPIC_API_KEY (or an `ant auth login` profile).
 """
 import argparse
 import json
+import os
 import random
+import re
 import sqlite3
 import sys
 import threading
@@ -41,11 +43,19 @@ class Person(BaseModel):
 
 class Fund(BaseModel):
     name: str = Field(description="e.g. 'Fund II' or the fund's full name")
-    target_size_usd_m: Optional[float] = Field(None, description="Target size in USD millions")
+    target_size_low_usd_m: Optional[float] = Field(
+        None, description="Target size in USD millions, only if the text ties it to this exact fund. "
+                          "For a range like '$200-250mm' this is the low end; for a single number, that number")
+    target_size_high_usd_m: Optional[float] = Field(
+        None, description="High end of the target range in USD millions; same as the low value for a single number")
+    size_quote: str = Field(
+        description="The exact words from the source that state this fund's size, copied verbatim; "
+                        "empty if no size is given")
     vintage: Optional[int] = None
     status: Optional[Literal["pre-marketing", "raising", "first close", "final close", "closed", "unknown"]] = None
-    first_close: Optional[str] = Field(None, description="YYYY-MM-DD if stated")
-    final_close: Optional[str] = Field(None, description="YYYY-MM-DD if stated")
+    # Required plain strings (empty = unknown) keep the schema under the API's limit on optional fields.
+    first_close: str = Field(description="YYYY-MM-DD if stated, else empty")
+    final_close: str = Field(description="YYYY-MM-DD if stated, else empty")
 
 
 class Deal(BaseModel):
@@ -80,6 +90,9 @@ Rules:
 - Use only facts stated in the source text. Leave a field empty rather than guess.
 - Copy URLs exactly as they appear. Never construct a LinkedIn or website URL.
 - Notes are informal shorthand (e.g. "$15mm rev", "indy sponsor", "FKA"). Interpret them, but do not invent numbers.
+- A fund size must be stated for that specific fund. Do not carry a number over from another fund, \
+a prior firm, a hard cap, a company's revenue or funding, or an equity check. Quote the words in size_quote.
+- For a size range, fill both the low and the high value; never average or pick one end.
 - When sources disagree, prefer the most recent dated source.
 - The client summary will be shown to the adviser's paying clients: keep it factual and neutral."""
 
@@ -113,7 +126,22 @@ def extract_one(client, firm, texts, files):
         raise RuntimeError(f"refused: {getattr(response.stop_details, 'category', None)}")
     if response.stop_reason == "max_tokens":
         raise RuntimeError("output cut off at max_tokens")
-    return response.parsed_output, response.usage, len(prompt)
+    data = response.parsed_output
+    # Drop any fund size whose supporting quote is not in the source text verbatim.
+    flat = " ".join(prompt.split()).lower()
+    for fund in data.funds:
+        date_ok = lambda v: v if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v or "") else None
+        fund.first_close = date_ok(fund.first_close)
+        fund.final_close = date_ok(fund.final_close)
+        quote = " ".join((fund.size_quote or "").split()).lower()
+        has_size = fund.target_size_low_usd_m is not None or fund.target_size_high_usd_m is not None
+        if has_size and (not quote or quote not in flat):
+            fund.target_size_low_usd_m = fund.target_size_high_usd_m = None
+            fund.size_quote = None
+        elif has_size:
+            fund.target_size_low_usd_m = fund.target_size_low_usd_m or fund.target_size_high_usd_m
+            fund.target_size_high_usd_m = fund.target_size_high_usd_m or fund.target_size_low_usd_m
+    return data, response.usage, len(prompt)
 
 
 def main():
@@ -152,7 +180,7 @@ def main():
             todo.append((f, [tuple(t) for t in texts], files))
     print(f"{len(todo)} firms to extract ({len(firms) - len(todo)} skipped: no notes or emails)")
 
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(api_key=os.environ.get("GP_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY"))
     tot_in = tot_out = done = failed = 0
     with ThreadPoolExecutor(args.workers) as pool:
         futures = {pool.submit(extract_one, client, f, t, fl): f for f, t, fl in todo}

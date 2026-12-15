@@ -14,6 +14,7 @@ Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 import argparse
 import json
 import os
+import re
 import sqlite3
 
 from supabase import create_client
@@ -95,6 +96,14 @@ def main():
             if fu["name"].lower() in names:
                 continue
             names.add(fu["name"].lower())
+            fu = dict(fu)
+            for k in ("first_close", "final_close"):  # the model sometimes puts prose here
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fu.get(k) or ""):
+                    fu[k] = None
+            if "target_size_usd_m" in fu:  # records extracted before ranges were split
+                v = fu.pop("target_size_usd_m")
+                fu.setdefault("target_size_low_usd_m", v)
+                fu.setdefault("target_size_high_usd_m", v)
             funds.append({"firm_id": rid, **fu})
         deal_keys = set()
         for d in e.get("deals", []):
