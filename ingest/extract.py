@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sqlite3
 import sys
 import threading
@@ -129,8 +130,9 @@ def extract_one(client, firm, texts, files):
     # Drop any fund size whose supporting quote is not in the source text verbatim.
     flat = " ".join(prompt.split()).lower()
     for fund in data.funds:
-        fund.first_close = fund.first_close or None
-        fund.final_close = fund.final_close or None
+        date_ok = lambda v: v if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v or "") else None
+        fund.first_close = date_ok(fund.first_close)
+        fund.final_close = date_ok(fund.final_close)
         quote = " ".join((fund.size_quote or "").split()).lower()
         has_size = fund.target_size_low_usd_m is not None or fund.target_size_high_usd_m is not None
         if has_size and (not quote or quote not in flat):
