@@ -35,7 +35,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/documents/[i
   let body: ReadableStream<Uint8Array>;
   let size: number | null;
   try {
-    const file = await openDocument(doc.path);
+    const file = await openDocument(doc.path, doc.onedrive_id);
     if (decision.watermark && viewer.kind === "client") {
       let stamped: Uint8Array;
       try {

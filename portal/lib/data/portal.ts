@@ -47,7 +47,7 @@ export async function getFirm(v: Viewer, id: number) {
   const { data: firm } = await q.maybeSingle();
   if (!firm) return null;
 
-  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS + ", is_internal_note").eq("firm_id", id);
+  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS + ", is_internal_note").eq("firm_id", id).is("removed_at", null);
   if (v.kind === "client") {
     docs = docs.eq("is_internal_note", false).not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
   }

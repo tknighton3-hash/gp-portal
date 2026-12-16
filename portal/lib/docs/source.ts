@@ -19,7 +19,7 @@ export type FileStream = { body: ReadableStream<Uint8Array>; size: number | null
 
 let token: { value: string; expires: number } | null = null;
 
-async function graphToken(): Promise<string> {
+export async function graphToken(): Promise<string> {
   if (token && token.expires > Date.now() + 60_000) return token.value;
   const tenant = process.env.MS_TENANT_ID;
   const id = process.env.MS_CLIENT_ID;
@@ -44,19 +44,19 @@ async function graphToken(): Promise<string> {
 
 export class DocumentSourceError extends Error {}
 
-function drivePrefix(): string {
+export function drivePrefix(): string {
   if (process.env.MS_DRIVE_ID) return `drives/${encodeURIComponent(process.env.MS_DRIVE_ID)}`;
   if (process.env.MS_DRIVE_USER) return `users/${encodeURIComponent(process.env.MS_DRIVE_USER)}/drive`;
   throw new DocumentSourceError("OneDrive access is not set up yet");
 }
 
-function safeRelative(rel: string): string[] {
+export function safeRelative(rel: string): string[] {
   const parts = rel.split("/").filter(Boolean);
   if (parts.some((p) => p === ".." || p === ".")) throw new DocumentSourceError("Bad document path");
   return parts;
 }
 
-export async function openDocument(relPath: string): Promise<FileStream> {
+export async function openDocument(relPath: string, onedriveId?: string | null): Promise<FileStream> {
   const parts = safeRelative(relPath);
 
   const localRoot = process.env.DOCUMENTS_LOCAL_ROOT;
@@ -67,9 +67,15 @@ export async function openDocument(relPath: string): Promise<FileStream> {
     return { body: new Blob([new Uint8Array(buf)]).stream(), size: buf.length };
   }
 
-  const base = safeRelative(process.env.ONEDRIVE_BASE_PATH || "");
-  const itemPath = [...base, ...parts].map(encodeURIComponent).join("/");
-  const url = `https://graph.microsoft.com/v1.0/${drivePrefix()}/root:/${itemPath}:/content`;
+  // The sync records each file's OneDrive id, which keeps working after a rename.
+  let url: string;
+  if (onedriveId) {
+    url = `https://graph.microsoft.com/v1.0/${drivePrefix()}/items/${encodeURIComponent(onedriveId)}/content`;
+  } else {
+    const base = safeRelative(process.env.ONEDRIVE_BASE_PATH || "");
+    const itemPath = [...base, ...parts].map(encodeURIComponent).join("/");
+    url = `https://graph.microsoft.com/v1.0/${drivePrefix()}/root:/${itemPath}:/content`;
+  }
   const res = await fetch(url, { headers: { authorization: `Bearer ${await graphToken()}` }, cache: "no-store" });
   if (res.status === 404) throw new DocumentSourceError("File not found in OneDrive");
   if (!res.ok || !res.body) throw new DocumentSourceError(`OneDrive returned ${res.status}`);

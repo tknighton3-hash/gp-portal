@@ -47,7 +47,13 @@ LinkedIn connections per firm.
 Environment variables: `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 Files in OneDrive are never modified.
 
+## Keeping it current
+
+After the first load, the portal syncs itself from OneDrive every hour (see
+`portal/README.md`, "Hourly OneDrive sync"). The scripts above are only needed for a
+full rebuild.
+
 ## Access rules
 
-- Files inside a GP's `NDA` folder are restricted to NDA-covered clients.
+- Files inside any folder with "NDA" in its name (below the GP folder) are restricted to NDA-covered clients.
 - Word notes at the top of a GP folder are internal and never shown to clients.
