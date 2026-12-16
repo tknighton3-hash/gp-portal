@@ -104,6 +104,7 @@ export async function saveFirmAction(form: FormData) {
     // Saving the summary counts as reviewing the latest AI draft.
     summary_draft_updated_at: null,
     hidden_from_clients: bool(form, "hidden_from_clients"),
+    notes_hidden_from_clients: bool(form, "notes_hidden_from_clients"),
     linkedin_url: linkedin,
     linkedin_source: !linkedin ? null : linkedin === cur.linkedin_url ? cur.linkedin_source : "admin",
     email_domains: emailDomains(str(form, "email_domains")),
@@ -114,7 +115,7 @@ export async function saveFirmAction(form: FormData) {
   if (error) throw error;
   await audit(admin, "admin_change", {
     firmId: id,
-    detail: `firm saved (hidden=${patch.hidden_from_clients}, summary ${summary ? "set" : "cleared"}${changed.length ? `, edited ${changed.join(", ")}` : ""})`,
+    detail: `firm saved (hidden=${patch.hidden_from_clients}, notes hidden=${patch.notes_hidden_from_clients}, summary ${summary ? "set" : "cleared"}${changed.length ? `, edited ${changed.join(", ")}` : ""})`,
   });
   revalidatePath(`/admin/firms/${id}`);
 }

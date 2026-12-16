@@ -111,7 +111,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
             {documents.map((d) => (
               <tr key={d.id}>
                 <td>
-                  <Link href={`/documents/${d.id}`}>{d.file_name}</Link> {d.is_nda && <span className="tag nda">NDA</span>}
+                  <Link href={`/documents/${d.id}`}>{d.file_name}</Link> {d.is_internal_note && <span className="tag">Meeting notes</span>} {d.is_nda && <span className="tag nda">NDA</span>}
                   {d.clientHidden && <span className="tag hidden" title="Clients can't see this file">{d.clientHidden} · hidden from clients</span>}
                 </td>
                 <td className="small">{(d.ext || "").toUpperCase()}</td>

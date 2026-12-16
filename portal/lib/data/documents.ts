@@ -15,7 +15,7 @@ export type DocRow = {
   is_internal_note: boolean;
   onedrive_id: string | null;
   removed_at: string | null;
-  firms: { id: number; name: string; hidden_from_clients: boolean };
+  firms: { id: number; name: string; hidden_from_clients: boolean; notes_hidden_from_clients: boolean };
 };
 
 export type DocDecision =
@@ -26,7 +26,7 @@ export type DocDecision =
 export async function checkDocument(viewer: Viewer, id: number): Promise<DocDecision> {
   const { data } = await db()
     .from("documents")
-    .select("id, firm_id, path, file_name, ext, size_bytes, modified_at, is_nda, is_internal_note, onedrive_id, removed_at, firms!inner(id, name, hidden_from_clients)")
+    .select("id, firm_id, path, file_name, ext, size_bytes, modified_at, is_nda, is_internal_note, onedrive_id, removed_at, firms!inner(id, name, hidden_from_clients, notes_hidden_from_clients)")
     .eq("id", id)
     .maybeSingle();
   const doc = data as unknown as DocRow | null;
@@ -37,7 +37,8 @@ export async function checkDocument(viewer: Viewer, id: number): Promise<DocDeci
   if (viewer.kind === "admin") {
     return { ok: true, doc, canView: isPdf, canDownload: true, watermark: false };
   }
-  if (doc.is_internal_note) return { ok: false, doc, reason: "internal note" };
+  // Trey's Word meeting notes are shown to clients unless he hid them for this GP.
+  if (doc.is_internal_note && doc.firms.notes_hidden_from_clients) return { ok: false, doc, reason: "notes hidden for this GP" };
   if (doc.firms.hidden_from_clients) return { ok: false, doc, reason: "firm hidden" };
   if (CLIENT_HIDDEN_EXTS.includes(ext)) return { ok: false, doc, reason: "file type hidden" };
   if (CLIENT_HIDDEN_FILE_NAME.test(doc.file_name)) return { ok: false, doc, reason: "NDA agreement" };

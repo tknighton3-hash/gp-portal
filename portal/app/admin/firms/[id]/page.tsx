@@ -8,7 +8,7 @@ import FirmTags from "@/components/FirmTags";
 export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]">) {
   const id = Number((await params).id);
   const { data: f } = await db().from("firms")
-    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, hq_estimated, edited_fields, folder_path, linkedin_url, linkedin_source, email_domains, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients")
+    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, hq_estimated, edited_fields, folder_path, linkedin_url, linkedin_source, email_domains, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients, notes_hidden_from_clients")
     .eq("id", id).maybeSingle();
   if (!f) notFound();
   const { data: people } = await db().from("people")
@@ -69,6 +69,7 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
             {f.linkedin_source === "notes" && <span className="muted small">Taken from a company link in your notes or emails.</span>}
           </label>
           <label className="row"><input type="checkbox" name="hidden_from_clients" defaultChecked={f.hidden_from_clients} /> Hide this GP from all clients</label>
+          <label className="row"><input type="checkbox" name="notes_hidden_from_clients" defaultChecked={f.notes_hidden_from_clients} /> Hide my Word meeting notes for this GP from clients</label>
           <div><button className="btn primary">Save</button></div>
         </form>
         <div className="card">

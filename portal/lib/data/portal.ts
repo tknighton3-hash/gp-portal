@@ -65,15 +65,18 @@ export async function firmCoverage(id: number) {
 }
 
 export async function getFirm(v: Viewer, id: number) {
-  let q = db().from("firms").select(CLIENT_FIRM_COLUMNS + ", hidden_from_clients").eq("id", id);
+  let q = db().from("firms").select(CLIENT_FIRM_COLUMNS + ", hidden_from_clients, notes_hidden_from_clients").eq("id", id);
   if (v.kind === "client") q = q.eq("hidden_from_clients", false);
   const { data: firm } = await q.maybeSingle();
   if (!firm) return null;
+  const notesHidden = (firm as unknown as { notes_hidden_from_clients: boolean }).notes_hidden_from_clients;
 
   // Files deleted in OneDrive keep their row (removed_at set) but aren't listed.
   let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS + ", is_internal_note").eq("firm_id", id).is("removed_at", null);
   if (v.kind === "client") {
-    docs = docs.eq("is_internal_note", false).not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
+    // Word meeting notes are shown to clients unless Trey hid them for this GP.
+    if (notesHidden) docs = docs.eq("is_internal_note", false);
+    docs = docs.not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
   }
   const [people, funds, updates, documents] = await Promise.all([
     db().from("people").select(CLIENT_PERSON_COLUMNS).eq("firm_id", id).eq("hidden_from_clients", false).not("name", "is", null).order("id"),
@@ -87,7 +90,7 @@ export async function getFirm(v: Viewer, id: number) {
     .map((d) => {
       // Admins see every file, labelled with why clients can't.
       const ext = (d.ext || "").toLowerCase();
-      const clientHidden = d.is_internal_note ? "Internal note"
+      const clientHidden = d.is_internal_note && notesHidden ? "Meeting notes"
         : CLIENT_HIDDEN_EXTS.includes(ext) ? "Saved email"
         : CLIENT_HIDDEN_FILE_NAME.test(d.file_name) ? "NDA agreement" : undefined;
       return { ...d, clientHidden };
@@ -95,7 +98,7 @@ export async function getFirm(v: Viewer, id: number) {
     .filter((d) => v.kind === "admin" || !d.clientHidden);
   const seeNda = canSeeNda(v);
   return {
-    firm: firm as unknown as ClientFirm & { hidden_from_clients: boolean },
+    firm: firm as unknown as ClientFirm & { hidden_from_clients: boolean; notes_hidden_from_clients: boolean },
     people: people.data ?? [],
     funds: (funds.data ?? []) as ClientFund[],
     updates: updates.data ?? [],
