@@ -11,7 +11,7 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/updates"
   const { updates, total, pageSize } = await listUpdates(v, page);
   return (
     <>
-      <h1>GP update emails</h1>
+      <h1>GP update emails uploaded to OneDrive</h1>
       <p className="muted">Latest news from GPs, newest first.</p>
       <table className="list" style={{ marginTop: "1rem" }}>
         <thead><tr><th>Date</th><th>GP</th><th>Update</th></tr></thead>
