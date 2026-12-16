@@ -11,6 +11,8 @@ function source(f: { last_meeting: string | null; last_note_meeting: string | nu
   return cal && note ? "Calendar and notes" : cal ? "Calendar" : "Notes";
 }
 
+const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
+
 export default async function Overview() {
   const v = await requireViewer();
   const [stats, meetings, updates] = await Promise.all([overviewStats(v), recentMeetings(v, 15), listUpdates(v, 1, 12)]);
@@ -24,6 +26,17 @@ export default async function Overview() {
         <div className="card stat"><div className="n">{stats.vc.toLocaleString()}</div><div className="l">Venture capital</div></div>
         <div className="card stat"><div className="n">{stats.raising.toLocaleString()}</div><div className="l">Funds in market</div></div>
       </div>
+      <div className="grid stats" style={{ marginTop: "0.75rem" }}>
+        {([["us", "US"], ["europe", "Europe"], ["row", "Rest of world"]] as const).map(([k, label]) => (
+          <div key={k} className="card stat">
+            <div className="n">{pct(stats.regions[k], stats.located)}</div>
+            <div className="l">{label}</div>
+          </div>
+        ))}
+      </div>
+      <p className="muted small" style={{ marginTop: "0.4rem" }}>
+        Share of the {stats.located.toLocaleString()} GPs with a known HQ region{stats.located < stats.firms ? ` (${(stats.firms - stats.located).toLocaleString()} not placed yet)` : ""}.
+      </p>
       <section style={{ marginTop: "1.25rem" }}>
         <h2>Recent GPE meetings <Link className="small" href="/firms?sort=meeting">See all</Link></h2>
         <table className="list">
