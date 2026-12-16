@@ -66,11 +66,18 @@ export async function removeUserAction(form: FormData) {
 // edited_fields, so ingest/load.py won't overwrite it later.
 const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website", "hq_city", "hq_state", "hq_country", "region"] as const;
 
+/** "@foo.com, Bar.co.uk" -> ["foo.com", "bar.co.uk"]; used to match calendar meetings. */
+function emailDomains(raw: string): string[] | null {
+  const l = [...new Set(raw.split(/[\s,;]+/).map((x) => x.trim().toLowerCase().replace(/^.*@/, "").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, ""))
+    .filter((x) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)))];
+  return l.length ? l : null;
+}
+
 export async function saveFirmAction(form: FormData) {
   const admin = await requireAdmin();
   const id = num(form, "id");
   const { data: cur, error: readErr } = await db().from("firms")
-    .select("name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields").eq("id", id).single();
+    .select("name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields, linkedin_url, linkedin_source").eq("id", id).single();
   if (readErr) throw readErr;
   const gpType = str(form, "gp_type");
   const next: Record<(typeof EDITABLE)[number], unknown> = {
@@ -89,6 +96,7 @@ export async function saveFirmAction(form: FormData) {
   const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const changed = EDITABLE.filter((k) => !same(next[k], (cur as Record<string, unknown>)[k]));
   const summary = str(form, "summary_client");
+  const linkedin = normalizeLinkedIn(str(form, "linkedin_url"));
   const patch = {
     ...Object.fromEntries(changed.map((k) => [k, next[k]])),
     edited_fields: [...new Set([...(cur.edited_fields ?? []), ...changed])],
@@ -96,7 +104,10 @@ export async function saveFirmAction(form: FormData) {
     // Saving the summary counts as reviewing the latest AI draft.
     summary_draft_updated_at: null,
     hidden_from_clients: bool(form, "hidden_from_clients"),
-    linkedin_url: normalizeLinkedIn(str(form, "linkedin_url")),
+    linkedin_url: linkedin,
+    linkedin_source: !linkedin ? null : linkedin === cur.linkedin_url ? cur.linkedin_source : "admin",
+    email_domains: emailDomains(str(form, "email_domains")),
+    hq_estimated: bool(form, "hq_estimated"),
     updated_at: new Date().toISOString(),
   };
   const { error } = await db().from("firms").update(patch).eq("id", id);

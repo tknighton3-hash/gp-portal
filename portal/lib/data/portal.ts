@@ -27,7 +27,7 @@ function escapeLike(s: string) {
 }
 
 export type FirmFilters = {
-  q?: string; type?: string; stage?: string; region?: string; folder?: string; notes?: string; sort?: string; page?: number;
+  q?: string; type?: string; region?: string; folder?: string; notes?: string; sort?: string; page?: number;
 };
 
 export async function listFirms(v: Viewer, f: FirmFilters) {
@@ -35,7 +35,6 @@ export async function listFirms(v: Viewer, f: FirmFilters) {
   let q = db().from("firm_list").select(FIRM_LIST_COLUMNS, { count: "exact" });
   if (v.kind === "client") q = q.eq("hidden_from_clients", false);
   if (f.type === "PE" || f.type === "VC") q = q.eq("gp_type", f.type);
-  if (f.stage) q = q.eq("stage", f.stage);
   if (f.region === "US" || f.region === "Europe" || f.region === "RoW") q = q.eq("region", f.region);
   if (f.region === "none") q = q.is("region", null);
   if (f.folder === "yes" || f.folder === "no") q = q.eq("has_folder", f.folder === "yes");
@@ -48,6 +47,15 @@ export async function listFirms(v: Viewer, f: FirmFilters) {
   const { data, count, error } = await q.range((page - 1) * PAGE, page * PAGE - 1);
   if (error) throw error;
   return { firms: (data ?? []) as unknown as FirmListRow[], total: count ?? 0, page, pageSize: PAGE };
+}
+
+/** GPs GPE met most recently (Word-note meeting lines and the Outlook calendar). */
+export async function recentMeetings(v: Viewer, limit = 15) {
+  let q = db().from("firm_list").select(FIRM_LIST_COLUMNS).not("last_meeting", "is", null);
+  if (v.kind === "client") q = q.eq("hidden_from_clients", false);
+  const { data, error } = await q.order("last_meeting", { ascending: false }).order("name").limit(limit);
+  if (error) throw error;
+  return (data ?? []) as unknown as FirmListRow[];
 }
 
 /** Coverage facts for one GP, from the firm_list view. */
@@ -143,6 +151,3 @@ export async function overviewStats(v: Viewer) {
   return { firms: all.count ?? 0, pe: pe.count ?? 0, vc: vc.count ?? 0, raising: r.count ?? 0 };
 }
 
-export async function stageOptions(): Promise<string[]> {
-  return ["emerging", "established", "pre-firm"];
-}

@@ -1,52 +1,61 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/viewer";
-import { overviewStats, listFunds, listUpdates } from "@/lib/data/portal";
-import { fundSize, date, titleCase } from "@/lib/format";
+import { overviewStats, listUpdates, recentMeetings } from "@/lib/data/portal";
+import { date, hqText } from "@/lib/format";
+import FirmTags from "@/components/FirmTags";
+
+/** Where the last-meeting date came from: the Outlook calendar, a dated line in the Word notes, or both. */
+function source(f: { last_meeting: string | null; last_note_meeting: string | null; last_calendar_meeting: string | null }) {
+  const cal = f.last_calendar_meeting === f.last_meeting;
+  const note = f.last_note_meeting === f.last_meeting;
+  return cal && note ? "Calendar and notes" : cal ? "Calendar" : "Notes";
+}
 
 export default async function Overview() {
   const v = await requireViewer();
-  const [stats, funds, updates] = await Promise.all([overviewStats(v), listFunds(v, {}), listUpdates(v, 1, 12)]);
+  const [stats, meetings, updates] = await Promise.all([overviewStats(v), recentMeetings(v, 15), listUpdates(v, 1, 12)]);
   return (
     <>
       <h1>Overview</h1>
-      <p className="muted">Emerging and established private equity and venture GPs we track, with funds in market and recent updates.</p>
+      <p className="muted">Private equity and venture GPs we track, with our most recent meetings and updates.</p>
       <div className="grid stats" style={{ marginTop: "1rem" }}>
         <div className="card stat"><div className="n">{stats.firms.toLocaleString()}</div><div className="l">GPs tracked</div></div>
         <div className="card stat"><div className="n">{stats.pe.toLocaleString()}</div><div className="l">Private equity</div></div>
         <div className="card stat"><div className="n">{stats.vc.toLocaleString()}</div><div className="l">Venture capital</div></div>
         <div className="card stat"><div className="n">{stats.raising.toLocaleString()}</div><div className="l">Funds in market</div></div>
       </div>
-      <div className="two" style={{ marginTop: "1.25rem" }}>
-        <section>
-          <h2>Largest funds in market <Link className="small" href="/funds">See all</Link></h2>
-          <table className="list">
-            <thead><tr><th>Fund</th><th>Status</th><th className="num">Target</th></tr></thead>
-            <tbody>
-              {funds.funds.slice(0, 10).map((f) => (
-                <tr key={f.id}>
-                  <td><Link href={`/firms/${f.firms.id}`}>{f.name}</Link><div className="muted small">{f.firms.name}</div></td>
-                  <td><span className="tag gold">{titleCase(f.status)}</span></td>
-                  <td className="num">{fundSize(f.target_size_low_usd_m, f.target_size_high_usd_m)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-        <section>
-          <h2>Recent updates <Link className="small" href="/updates">See all</Link></h2>
-          <div className="card">
-            <ul className="plain">
-              {updates.updates.map((u) => (
-                <li key={u.id}>
-                  <div className="muted small">{date(u.occurred_on)} · <span className={`tag ${u.firms.gp_type}`}>{u.firms.gp_type}</span></div>
-                  <Link href={`/firms/${u.firms.id}`}>{u.firms.name}</Link>
-                  {u.title && <div className="small">{u.title}</div>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      </div>
+      <section style={{ marginTop: "1.25rem" }}>
+        <h2>Recent GPE meetings <Link className="small" href="/firms?sort=meeting">See all</Link></h2>
+        <table className="list">
+          <thead><tr><th>GP</th><th>Strategy</th><th>HQ</th><th>Region</th><th>Last GPE meeting</th></tr></thead>
+          <tbody>
+            {meetings.map((f) => (
+              <tr key={f.id}>
+                <td style={{ minWidth: 180 }}><Link href={`/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} hidden={v.kind === "admin" && f.hidden_from_clients} /></div></td>
+                <td className="small">{f.strategy || <span className="muted">—</span>}</td>
+                <td className="small" title={f.geography ?? undefined}>{hqText(f) || <span className="muted">—</span>}{v.kind === "admin" && f.hq_estimated && hqText(f) && <span className="muted" title="Estimated HQ; confirm it on the GP\u2019s edit page"> (est.)</span>}</td>
+                <td className="small">{f.region || <span className="muted">—</span>}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.last_meeting)}<div className="muted">{source(f)}</div></td>
+              </tr>
+            ))}
+            {!meetings.length && <tr><td colSpan={5} className="muted">No meetings yet.</td></tr>}
+          </tbody>
+        </table>
+      </section>
+      <section style={{ marginTop: "1.25rem" }}>
+        <h2>Recent GP update emails <Link className="small" href="/updates">See all</Link></h2>
+        <div className="card">
+          <ul className="plain">
+            {updates.updates.map((u) => (
+              <li key={u.id}>
+                <div className="muted small">{date(u.occurred_on)} · <span className={`tag ${u.firms.gp_type}`}>{u.firms.gp_type}</span></div>
+                <Link href={`/firms/${u.firms.id}`}>{u.firms.name}</Link>
+                {u.title && <div className="small">{u.title}</div>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </>
   );
 }

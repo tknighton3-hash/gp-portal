@@ -8,7 +8,7 @@ import FirmTags from "@/components/FirmTags";
 export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]">) {
   const id = Number((await params).id);
   const { data: f } = await db().from("firms")
-    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields, folder_path, linkedin_url, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients")
+    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, hq_estimated, edited_fields, folder_path, linkedin_url, linkedin_source, email_domains, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients")
     .eq("id", id).maybeSingle();
   if (!f) notFound();
   const { data: people } = await db().from("people")
@@ -18,7 +18,7 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
       <p className="small"><Link href="/admin/firms">← GP summaries</Link></p>
       <h1>{f.name}</h1>
       <div className="row" style={{ marginBottom: "1rem" }}>
-        <FirmTags gpType={f.gp_type} stage={f.stage} hidden={f.hidden_from_clients} />
+        <FirmTags gpType={f.gp_type} hidden={f.hidden_from_clients} />
         <span className="muted small">{f.folder_path}</span>
         <Link className="btn small" href={`/firms/${f.id}`}>See client page</Link>
       </div>
@@ -56,11 +56,17 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
               <select name="region" defaultValue={f.region ?? ""}><option value="">Not set</option><option>US</option><option>Europe</option><option value="RoW">Rest of world</option></select>
             </label>
           </div>
+          <label className="row small" style={{ gap: ".4rem", margin: "-.25rem 0 .75rem" }}>
+            <input type="checkbox" name="hq_estimated" defaultChecked={!!f.hq_estimated} /> HQ and region are an estimate (untick once confirmed)
+          </label>
           <label className="field"><span>Location / focus (free text)</span><input name="geography" defaultValue={f.geography ?? ""} placeholder="e.g. London-based; UK focus" /></label>
           <label className="field"><span>Website</span><input name="website" defaultValue={f.website ?? ""} /></label>
+          <label className="field"><span>Email domains (comma-separated; matches Outlook meetings when the website domain differs)</span><input name="email_domains" defaultValue={(f.email_domains ?? []).join(", ")} placeholder="e.g. firmname.com" /></label>
           {f.edited_fields?.length ? <p className="muted small" style={{ margin: 0 }}>Edited by you, kept on data refresh: {f.edited_fields.join(", ")}</p> : null}
           <label className="field"><span>Company LinkedIn page (optional)</span>
             <input name="linkedin_url" defaultValue={f.linkedin_url ?? ""} placeholder="linkedin.com/company/…" />
+            {f.linkedin_source === "web" && <span className="muted small">Found through a web search; check it and save to confirm.</span>}
+            {f.linkedin_source === "notes" && <span className="muted small">Taken from a company link in your notes or emails.</span>}
           </label>
           <label className="row"><input type="checkbox" name="hidden_from_clients" defaultChecked={f.hidden_from_clients} /> Hide this GP from all clients</label>
           <div><button className="btn primary">Save</button></div>

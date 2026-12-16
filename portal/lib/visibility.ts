@@ -4,17 +4,18 @@
  * folder_path, interaction bodies, deals) never leave the server for a client.
  */
 export const CLIENT_FIRM_COLUMNS =
-  "id, name, gp_type, is_pre_firm, strategy, sectors, stage, geography, website, linkedin_url, hq_city, hq_state, hq_country, region, summary_client";
+  "id, name, gp_type, strategy, sectors, geography, website, linkedin_url, hq_city, hq_state, hq_country, region, hq_estimated, summary_client";
 
-/** Columns of the firm_list view (db/migrations/007). Trey chose to show all of
+/** Columns of the firm_list view (db/migrations/007, 009). Trey chose to show all of
  *  them to clients, coverage facts included. */
 export const FIRM_LIST_COLUMNS =
-  "id, name, gp_type, stage, strategy, geography, linkedin_url, hq_city, hq_state, hq_country, region, has_folder, has_notes, last_meeting, hidden_from_clients";
+  "id, name, gp_type, strategy, geography, linkedin_url, hq_city, hq_state, hq_country, region, has_folder, has_notes, last_meeting, last_note_meeting, last_calendar_meeting, hq_estimated, hidden_from_clients";
 
 export type FirmListRow = {
-  id: number; name: string; gp_type: "PE" | "VC" | null; stage: string | null; strategy: string | null; geography: string | null;
+  id: number; name: string; gp_type: "PE" | "VC" | null; strategy: string | null; geography: string | null;
   linkedin_url: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null; region: string | null;
-  has_folder: boolean; has_notes: boolean; last_meeting: string | null; hidden_from_clients: boolean;
+  has_folder: boolean; has_notes: boolean; last_meeting: string | null;
+  last_note_meeting: string | null; last_calendar_meeting: string | null; hq_estimated: boolean; hidden_from_clients: boolean;
 };
 
 export const CLIENT_FUND_COLUMNS =
@@ -46,10 +47,8 @@ export type ClientFirm = {
   id: number;
   name: string;
   gp_type: "PE" | "VC" | null;
-  is_pre_firm: boolean;
   strategy: string | null;
   sectors: string[] | null;
-  stage: string | null;
   geography: string | null;
   website: string | null;
   linkedin_url: string | null;
@@ -57,6 +56,7 @@ export type ClientFirm = {
   hq_state: string | null;
   hq_country: string | null;
   region: string | null;
+  hq_estimated: boolean;
   summary_client: string | null;
 };
 

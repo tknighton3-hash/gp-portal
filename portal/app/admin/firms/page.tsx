@@ -36,7 +36,7 @@ export default async function AdminFirms({ searchParams }: PageProps<"/admin/fir
         <tbody>
           {(data ?? []).map((f) => (
             <tr key={f.id}>
-              <td style={{ minWidth: 200 }}><Link href={`/admin/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} stage={f.stage} hidden={f.hidden_from_clients} /></div></td>
+              <td style={{ minWidth: 200 }}><Link href={`/admin/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} hidden={f.hidden_from_clients} /></div></td>
               <td className="small">
                 {f.summary_client ? f.summary_client : <><span className="tag gold">Draft</span> {f.summary_client_draft ?? <span className="muted">No draft</span>}</>}
               </td>
