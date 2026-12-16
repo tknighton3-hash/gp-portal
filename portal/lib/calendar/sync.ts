@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/supabase/admin";
 import { graphToken } from "@/lib/docs/source";
-import { FirmMatcher, domainOf, isShared, type FirmForMatch } from "./match";
+import { FirmMatcher, domainOf, isExcluded, isShared, type FirmForMatch } from "./match";
 
 /**
  * Reads GPE's Outlook calendar through Microsoft Graph (app permission
@@ -11,6 +11,10 @@ import { FirmMatcher, domainOf, isShared, type FirmForMatch } from "./match";
  * MS_CALENDAR_TZ is the time zone meeting dates are counted in (default America/New_York).
  * The first run reads back to CALENDAR_START; later runs re-read the last 60 days,
  * so moved or cancelled meetings are picked up.
+ *
+ * Privacy: a meeting with anyone from an excluded LP or client (calendar_exclusions)
+ * is dropped before anything is stored, even if a GP was there too. Meetings that
+ * match no GP are not stored either. Subjects, bodies and names are never read.
  */
 
 const CALENDAR_START = "2020-01-01";
@@ -87,8 +91,10 @@ function windows(from: string, to: string): [string, string][] {
   return out;
 }
 
-export function toRow(e: GraphEvent, own: Set<string>, now: string): Omit<Row, "firm_ids"> | null {
+export function toRow(e: GraphEvent, own: Set<string>, now: string, excluded: string[] = []): Omit<Row, "firm_ids"> | null {
   if (e.isCancelled || e.isAllDay || e.responseStatus?.response === "declined") return null;
+  const everyone = [e.organizer?.emailAddress?.address, ...(e.attendees ?? []).map((a) => a.emailAddress?.address)];
+  if (everyone.some((x) => { const d = domainOf(x); return !!d && isExcluded(d, excluded); })) return null;
   const external = new Set<string>();
   let n = 0;
   for (const a of e.attendees ?? []) {
@@ -121,6 +127,9 @@ export async function syncCalendar(): Promise<CalendarResult> {
   try {
     const { data: state } = await db().from("calendar_state").select("backfilled_at").eq("id", 1).maybeSingle();
     const backfill = !state?.backfilled_at;
+    const { data: ex, error: exErr } = await db().from("calendar_exclusions").select("pattern");
+    if (exErr) throw new Error(`exclusion list unreadable, calendar not read: ${exErr.message}`);
+    const excluded = (ex ?? []).map((r) => String(r.pattern));
     const from = backfill ? CALENDAR_START : day(new Date(now.getTime() - RECENT_DAYS * 86_400_000));
     const to = day(new Date(now.getTime() + 86_400_000));
 
@@ -130,7 +139,7 @@ export async function syncCalendar(): Promise<CalendarResult> {
       const evs = await fetchWindow(user, a, b);
       events += evs.length;
       for (const e of evs) {
-        const r = toRow(e, own, stamp);
+        const r = toRow(e, own, stamp, excluded);
         if (r) fresh.set(r.event_id, r);
       }
     }
@@ -145,18 +154,29 @@ export async function syncCalendar(): Promise<CalendarResult> {
     const stored = await all<Row>((a, b) =>
       db().from("calendar_meetings").select("event_id, occurred_on, organizer_domain, domains, n_external, firm_ids, synced_at").order("event_id").range(a, b));
     const rows: Row[] = [];
+    const drop: string[] = [];
     for (const r of stored) {
       if (fresh.has(r.event_id)) continue;
-      const ids = matcher.match(r);
-      if (ids.join() !== (r.firm_ids ?? []).join()) rows.push({ ...r, firm_ids: ids });
+      const ids = r.domains.some((d) => isExcluded(d, excluded)) ? [] : matcher.match(r);
+      if (!ids.length) drop.push(r.event_id);
+      else if (ids.join() !== (r.firm_ids ?? []).join()) rows.push({ ...r, firm_ids: ids });
     }
-    for (const r of fresh.values()) rows.push({ ...r, firm_ids: matcher.match(r) });
+    let matched = 0;
+    for (const r of fresh.values()) {
+      const ids = matcher.match(r);
+      if (ids.length) { rows.push({ ...r, firm_ids: ids }); matched++; }
+      else drop.push(r.event_id); // may be stored from an earlier run, when it still matched
+    }
+    // Stored meetings that now match no GP, or involve a newly excluded LP, are deleted.
+    for (let i = 0; i < drop.length; i += 200) {
+      const { error } = await db().from("calendar_meetings").delete().in("event_id", drop.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+    }
     for (let i = 0; i < rows.length; i += 500) {
       const { error } = await db().from("calendar_meetings").upsert(rows.slice(i, i + 500), { onConflict: "event_id" });
       if (error) throw new Error(error.message);
     }
 
-    const matched = [...fresh.values()].filter((r) => matcher.match(r).length).length;
     await db().from("calendar_state").update({
       last_run_at: stamp, last_error: null, events_seen: events, ...(backfill ? { backfilled_at: stamp } : {}),
     }).eq("id", 1);
@@ -166,4 +186,20 @@ export async function syncCalendar(): Promise<CalendarResult> {
     await db().from("calendar_state").update({ last_run_at: stamp, last_error: msg.slice(0, 500) }).eq("id", 1);
     return { status: "error", events: 0, meetings: 0, matched: 0, error: msg };
   }
+}
+
+/** Deletes stored meetings that involve an excluded LP or client. Run right after
+ *  the exclusion list changes, so nothing waits for the next hourly sync. */
+export async function purgeExcludedMeetings(): Promise<number> {
+  const { data: ex, error } = await db().from("calendar_exclusions").select("pattern");
+  if (error) throw new Error(error.message);
+  const excluded = (ex ?? []).map((r) => String(r.pattern));
+  const stored = await all<{ event_id: string; domains: string[] }>((a, b) =>
+    db().from("calendar_meetings").select("event_id, domains").order("event_id").range(a, b));
+  const drop = stored.filter((r) => r.domains.some((d) => isExcluded(d, excluded))).map((r) => r.event_id);
+  for (let i = 0; i < drop.length; i += 200) {
+    const { error: e } = await db().from("calendar_meetings").delete().in("event_id", drop.slice(i, i + 200));
+    if (e) throw new Error(e.message);
+  }
+  return drop.length;
 }

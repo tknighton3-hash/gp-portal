@@ -91,3 +91,12 @@ export class FirmMatcher {
     return [...ids].sort((a, b) => a - b);
   }
 }
+
+/** True when an email domain belongs to an excluded LP or client. A pattern with a
+ *  dot is a domain (subdomains included); one without is a word the domain contains. */
+export function isExcluded(domain: string, patterns: string[]): boolean {
+  const d = domain.toLowerCase();
+  const flat = d.replace(/[^a-z0-9]/g, "");
+  return patterns.some((p) =>
+    p.includes(".") ? d === p || d.endsWith(`.${p}`) : flat.includes(p.replace(/[^a-z0-9]/g, "")));
+}

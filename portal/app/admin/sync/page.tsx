@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/supabase/admin";
-import { syncNowAction } from "./actions";
+import { addExclusionAction, removeExclusionAction, syncNowAction } from "./actions";
 
 // The "Sync now" button runs the sync after responding, within this limit.
 export const maxDuration = 800;
@@ -15,11 +15,12 @@ const when = (s: string | null) =>
   s ? new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }) : "";
 
 export default async function AdminSync() {
-  const [runs, queue, state, cal] = await Promise.all([
+  const [runs, queue, state, cal, excl] = await Promise.all([
     db().from("sync_runs").select("*").order("started_at", { ascending: false }).limit(30),
     db().from("sync_queue").select("firm_id, reason, queued_at, attempts, last_error, firms(name)").order("queued_at").limit(100),
     db().from("sync_state").select("bootstrapped_at, lock_until").eq("id", 1).maybeSingle(),
     db().from("calendar_state").select("backfilled_at, last_run_at, last_error, events_seen").eq("id", 1).maybeSingle(),
+    db().from("calendar_exclusions").select("pattern, label").order("pattern"),
   ]);
   const running = state.data?.lock_until && new Date(state.data.lock_until) > new Date();
   return (
@@ -45,6 +46,35 @@ export default async function AdminSync() {
           : cal.data.last_error ? <span style={{ color: "var(--danger)" }}>{cal.data.last_error} (last tried {when(cal.data.last_run_at)})</span>
           : <span className="muted">last read {when(cal.data.last_run_at)}, {cal.data.events_seen ?? 0} events. Meetings are matched to GPs by attendee email domain (website, or the email domains on the GP&apos;s edit page).</span>}
       </p>
+
+      <h2>Calendar: LPs and clients to leave out</h2>
+      <p className="muted small">
+        Any meeting with someone from these is skipped entirely, even if a GP was also there: nothing about it is
+        stored or shown. Enter an email domain (barrelrate.com) or a word that appears in their email domain (galini).
+        Only meetings matched to a GP are stored at all. People who join from a personal address (Gmail and the like)
+        can&apos;t be recognized, so add their firm&apos;s domain and keep those invites on the firm address where you can.
+      </p>
+      <table className="list" style={{ maxWidth: 640 }}>
+        <thead><tr><th>Domain or word</th><th>Who</th><th></th></tr></thead>
+        <tbody>
+          {(excl.data ?? []).map((x) => (
+            <tr key={x.pattern}>
+              <td><code>{x.pattern}</code></td>
+              <td className="small">{x.label}</td>
+              <td className="num">
+                <form action={removeExclusionAction}><input type="hidden" name="pattern" value={x.pattern} /><button className="btn small danger">Remove</button></form>
+              </td>
+            </tr>
+          ))}
+          {excl.error && <tr><td colSpan={3} style={{ color: "var(--danger)" }}>Run migration 009 to set up the exclusion list. The calendar is not read until it exists.</td></tr>}
+          {!excl.error && !(excl.data ?? []).length && <tr><td colSpan={3} className="muted">No exclusions.</td></tr>}
+        </tbody>
+      </table>
+      <form action={addExclusionAction} className="row" style={{ margin: ".75rem 0 2rem", gap: ".5rem" }}>
+        <input name="pattern" placeholder="lpfirm.com or word" required minLength={3} />
+        <input name="label" placeholder="Who (optional)" />
+        <button className="btn primary">Add</button>
+      </form>
 
       <h2>Recent runs</h2>
       <table className="list">

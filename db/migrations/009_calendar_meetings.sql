@@ -14,8 +14,9 @@ alter table firms add column if not exists hq_estimated boolean not null default
 alter table firms add column if not exists linkedin_source text;
 update firms set linkedin_source = 'notes' where linkedin_url is not null and linkedin_source is null;
 
--- One row per calendar meeting with outside attendees. Only dates, domains and
--- the matched GPs are kept: no subjects, bodies or attendee names.
+-- One row per calendar meeting matched to a GP. Only dates, domains and the
+-- matched GPs are kept: no subjects, bodies or attendee names. Meetings that
+-- match no GP, and any meeting with an excluded LP or client, are never stored.
 create table if not exists calendar_meetings (
   event_id      text primary key,          -- Graph iCalUId + start, so a recurring series gives one row per occurrence
   occurred_on   date not null,              -- in the calendar's own time zone
@@ -37,10 +38,29 @@ create table if not exists calendar_state (
 );
 insert into calendar_state (id) values (1) on conflict do nothing;
 
+-- LPs and clients whose meetings must never be read into the portal. Each entry is
+-- either an email domain ("barrelrate.com", which also covers its subdomains) or a
+-- word ("galini") that blocks any attendee domain containing it. A meeting with
+-- anyone matching an entry is skipped entirely, even if a GP was also there.
+-- Editable under Admin > Sync.
+create table if not exists calendar_exclusions (
+  pattern    text primary key check (pattern = lower(btrim(pattern)) and length(pattern) >= 3),
+  label      text,
+  created_at timestamptz not null default now()
+);
+insert into calendar_exclusions (pattern, label) values
+  ('moorecap.com', 'Moore (LP client)'),
+  ('galini', 'Galini (LP client)'),
+  ('barrelrate.com', 'Barrel Rate (LP client)'),
+  ('spheres.io', 'Spheres (LP client)'),
+  ('lcvero', 'LC Vero (LP client)')
+on conflict do nothing;
+
 alter table calendar_meetings enable row level security;
+alter table calendar_exclusions enable row level security;
 alter table calendar_state enable row level security;
-revoke all on calendar_meetings, calendar_state from anon, authenticated;
-grant select, insert, update, delete on calendar_meetings, calendar_state to service_role;
+revoke all on calendar_meetings, calendar_state, calendar_exclusions from anon, authenticated;
+grant select, insert, update, delete on calendar_meetings, calendar_state, calendar_exclusions to service_role;
 
 -- Last GPE meeting = the later of the Word-note meeting lines and the calendar.
 -- New columns go at the end so "create or replace" keeps the existing ones.
