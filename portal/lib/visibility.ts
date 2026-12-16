@@ -23,8 +23,8 @@ export const CLIENT_FUND_COLUMNS =
 
 export const CLIENT_PERSON_COLUMNS = "id, firm_id, name, role, linkedin_url";
 
-// Only update emails are shown, as date and subject. Meeting entries come from
-// Trey's own notes and stay internal.
+// Only update emails are shown, as date and subject. Meeting entries parsed from
+// Trey's notes aren't listed; clients open the Word notes file itself instead.
 export const CLIENT_UPDATE_COLUMNS = "id, firm_id, occurred_on, title";
 
 export const CLIENT_DOCUMENT_COLUMNS = "id, firm_id, file_name, ext, size_bytes, modified_at, is_nda";

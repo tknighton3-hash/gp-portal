@@ -25,7 +25,7 @@ export default async function AdminFirms({ searchParams }: PageProps<"/admin/fir
   return (
     <>
       <h1>GP summaries and visibility</h1>
-      <p className="muted">Clients only see a summary once you approve it. The AI draft and your internal notes are never shown to clients.</p>
+      <p className="muted">Clients only see a summary once you approve it. The AI draft and the internal summary are never shown to clients.</p>
       <div className="row" style={{ margin: "1rem 0" }}>
         {tab("needs", "Summary to review")}{tab("approved", "Approved")}{tab("redraft", "New draft since approval")}{tab("hidden", "Hidden from clients")}{tab("all", "All")}
         <form className="row"><input type="hidden" name="show" value={show} /><input name="q" placeholder="Search name" defaultValue={term} /><button className="btn small">Search</button></form>
