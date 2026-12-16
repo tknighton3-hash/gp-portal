@@ -19,6 +19,8 @@ OneDrive stays the source of truth for files. This project reads the
   export (it never visits linkedin.com). Matches each connection to a person by
   profile URL, then by name + company, then to a firm by company, and adds
   GP-like connections it can't match as LinkedIn-only firms (hidden from clients).
+- `portal/`: the client portal and admin screens (Next.js, hosted on Vercel).
+  See `portal/README.md` for access rules and setup.
 - `ingest/load.py`: pushes the snapshot into Supabase. Re-runs update in place and
   never overwrite fields Trey sets by hand.
 

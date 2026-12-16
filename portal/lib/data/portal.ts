@@ -1,0 +1,122 @@
+import "server-only";
+import { db } from "@/lib/supabase/admin";
+import {
+  CLIENT_FIRM_COLUMNS, CLIENT_FUND_COLUMNS, CLIENT_PERSON_COLUMNS, CLIENT_UPDATE_COLUMNS,
+  CLIENT_DOCUMENT_COLUMNS, CLIENT_HIDDEN_EXTS, CLIENT_HIDDEN_UPDATE_PREFIXES, RAISING_STATUSES,
+  type ClientFirm, type ClientFund, type ClientDocument,
+} from "@/lib/visibility";
+import { canSeeNda, type Viewer } from "@/lib/viewer";
+
+/** Queries used by the client-facing pages. Every function takes the viewer and
+ *  applies the client rules: hidden firms are left out for clients, and only
+ *  the columns in lib/visibility.ts are read. */
+
+const PAGE = 50;
+
+// Chainable filter shared by the update queries.
+type Filterable = { not(column: string, op: string, value: string): Filterable };
+function clientUpdates<T>(q: T, v: Viewer): T {
+  if (v.kind !== "client") return q;
+  let out = q as unknown as Filterable;
+  for (const p of CLIENT_HIDDEN_UPDATE_PREFIXES) out = out.not("title", "ilike", p);
+  return out as unknown as T;
+}
+
+function escapeLike(s: string) {
+  return s.replace(/[%_,()\\]/g, " ").trim();
+}
+
+export type FirmFilters = { q?: string; type?: string; stage?: string; page?: number };
+
+export async function listFirms(v: Viewer, f: FirmFilters) {
+  const page = Math.max(1, f.page || 1);
+  let q = db().from("firms").select(CLIENT_FIRM_COLUMNS + ", hidden_from_clients", { count: "exact" });
+  if (v.kind === "client") q = q.eq("hidden_from_clients", false);
+  if (f.type === "PE" || f.type === "VC") q = q.eq("gp_type", f.type);
+  if (f.stage) q = q.eq("stage", f.stage);
+  const term = f.q ? escapeLike(f.q) : "";
+  if (term) q = q.or(`name.ilike.%${term}%,strategy.ilike.%${term}%,geography.ilike.%${term}%`);
+  const { data, count, error } = await q.order("name").range((page - 1) * PAGE, page * PAGE - 1);
+  if (error) throw error;
+  return { firms: (data ?? []) as unknown as (ClientFirm & { hidden_from_clients: boolean })[], total: count ?? 0, page, pageSize: PAGE };
+}
+
+export async function getFirm(v: Viewer, id: number) {
+  let q = db().from("firms").select(CLIENT_FIRM_COLUMNS + ", hidden_from_clients").eq("id", id);
+  if (v.kind === "client") q = q.eq("hidden_from_clients", false);
+  const { data: firm } = await q.maybeSingle();
+  if (!firm) return null;
+
+  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS).eq("firm_id", id);
+  if (v.kind === "client") {
+    docs = docs.eq("is_internal_note", false).not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
+  }
+  const [people, funds, updates, documents] = await Promise.all([
+    db().from("people").select(CLIENT_PERSON_COLUMNS).eq("firm_id", id).not("name", "is", null).order("id"),
+    db().from("funds").select(CLIENT_FUND_COLUMNS).eq("firm_id", id).order("vintage", { ascending: false, nullsFirst: false }),
+    clientUpdates(db().from("interactions").select(CLIENT_UPDATE_COLUMNS).eq("firm_id", id).eq("kind", "email_update"), v)
+      .order("occurred_on", { ascending: false, nullsFirst: false }).limit(30),
+    docs.order("modified_at", { ascending: false, nullsFirst: false }),
+  ]);
+  const allDocs = (documents.data ?? []) as ClientDocument[];
+  const seeNda = canSeeNda(v);
+  return {
+    firm: firm as unknown as ClientFirm & { hidden_from_clients: boolean },
+    people: people.data ?? [],
+    funds: (funds.data ?? []) as ClientFund[],
+    updates: updates.data ?? [],
+    documents: allDocs.filter((d) => seeNda || !d.is_nda),
+    lockedNdaCount: seeNda ? 0 : allDocs.filter((d) => d.is_nda).length,
+  };
+}
+
+export type FundFilters = { status?: string; type?: string; page?: number };
+
+export async function listFunds(v: Viewer, f: FundFilters) {
+  const page = Math.max(1, f.page || 1);
+  const statuses = f.status && RAISING_STATUSES.includes(f.status) ? [f.status] : RAISING_STATUSES;
+  let q = db().from("funds")
+    .select(CLIENT_FUND_COLUMNS + ", firms!inner(id, name, gp_type, geography, hidden_from_clients)", { count: "exact" })
+    .in("status", statuses);
+  if (v.kind === "client") q = q.eq("firms.hidden_from_clients", false);
+  if (f.type === "PE" || f.type === "VC") q = q.eq("firms.gp_type", f.type);
+  const { data, count, error } = await q
+    .order("target_size_high_usd_m", { ascending: false, nullsFirst: false })
+    .range((page - 1) * PAGE, page * PAGE - 1);
+  if (error) throw error;
+  type Row = ClientFund & { firms: { id: number; name: string; gp_type: string; geography: string | null } };
+  return { funds: (data ?? []) as unknown as Row[], total: count ?? 0, page, pageSize: PAGE };
+}
+
+export async function listUpdates(v: Viewer, page = 1, limit = PAGE) {
+  let q = db().from("interactions")
+    .select(CLIENT_UPDATE_COLUMNS + ", firms!inner(id, name, gp_type, hidden_from_clients)", { count: "exact" })
+    .eq("kind", "email_update")
+    .not("occurred_on", "is", null)
+    .lte("occurred_on", new Date().toISOString().slice(0, 10));
+  if (v.kind === "client") q = clientUpdates(q.eq("firms.hidden_from_clients", false), v);
+  const { data, count, error } = await q
+    .order("occurred_on", { ascending: false })
+    .range((page - 1) * limit, page * limit - 1);
+  if (error) throw error;
+  type Row = { id: number; firm_id: number; occurred_on: string; title: string | null; firms: { id: number; name: string; gp_type: string } };
+  return { updates: (data ?? []) as unknown as Row[], total: count ?? 0, page, pageSize: limit };
+}
+
+export async function overviewStats(v: Viewer) {
+  const firms = (type?: string) => {
+    let q = db().from("firms").select("id", { count: "exact", head: true });
+    if (v.kind === "client") q = q.eq("hidden_from_clients", false);
+    if (type) q = q.eq("gp_type", type);
+    return q;
+  };
+  let raising = db().from("funds").select("id, firms!inner(hidden_from_clients)", { count: "exact", head: true })
+    .in("status", RAISING_STATUSES);
+  if (v.kind === "client") raising = raising.eq("firms.hidden_from_clients", false);
+  const [all, pe, vc, r] = await Promise.all([firms(), firms("PE"), firms("VC"), raising]);
+  return { firms: all.count ?? 0, pe: pe.count ?? 0, vc: vc.count ?? 0, raising: r.count ?? 0 };
+}
+
+export async function stageOptions(): Promise<string[]> {
+  return ["emerging", "established", "pre-firm"];
+}
