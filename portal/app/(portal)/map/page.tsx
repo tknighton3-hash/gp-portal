@@ -1,14 +1,14 @@
 import { requireViewer } from "@/lib/viewer";
 import { db } from "@/lib/supabase/admin";
-import { geocode } from "@/lib/geo/geocode";
+import { geocode, geocodeHq } from "@/lib/geo/geocode";
 import GpGlobe, { type MapPoint } from "@/components/GpGlobe";
 
-type Row = { id: number; name: string; gp_type: "PE" | "VC" | null; geography: string | null };
+type Row = { id: number; name: string; gp_type: "PE" | "VC" | null; geography: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null };
 
 async function allFirms(clientView: boolean): Promise<Row[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += 1000) {
-    let q = db().from("firms").select("id, name, gp_type, geography");
+    let q = db().from("firms").select("id, name, gp_type, geography, hq_city, hq_state, hq_country");
     if (clientView) q = q.eq("hidden_from_clients", false);
     const { data, error } = await q.order("id").range(from, from + 999);
     if (error) throw error;
@@ -23,7 +23,8 @@ export default async function MapPage() {
   const points = new Map<string, MapPoint>();
   let unplaced = 0;
   for (const f of firms) {
-    const place = geocode(f.geography);
+    // The HQ Trey set (or the backfill filled) wins over the free-text location.
+    const place = geocodeHq(f.hq_city, f.hq_state, f.hq_country) ?? geocode(f.geography);
     if (!place) { unplaced++; continue; }
     const key = `${place.lat.toFixed(2)},${place.lng.toFixed(2)}`;
     const p = points.get(key) ?? { key, lat: place.lat, lng: place.lng, label: place.label, precision: place.precision, firms: [] };
