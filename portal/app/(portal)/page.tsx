@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/viewer";
-import { overviewStats, listFunds, listUpdates } from "@/lib/data/portal";
-import { fundSize, date, titleCase } from "@/lib/format";
+import { overviewStats, listUpdates } from "@/lib/data/portal";
+import { date } from "@/lib/format";
 
 export default async function Overview() {
   const v = await requireViewer();
-  const [stats, funds, updates] = await Promise.all([overviewStats(v), listFunds(v, {}), listUpdates(v, 1, 12)]);
+  const [stats, updates] = await Promise.all([overviewStats(v), listUpdates(v, 1, 12)]);
   return (
     <>
       <h1>Overview</h1>
@@ -16,22 +16,7 @@ export default async function Overview() {
         <div className="card stat"><div className="n">{stats.vc.toLocaleString()}</div><div className="l">Venture capital</div></div>
         <div className="card stat"><div className="n">{stats.raising.toLocaleString()}</div><div className="l">Funds in market</div></div>
       </div>
-      <div className="two" style={{ marginTop: "1.25rem" }}>
-        <section>
-          <h2>Largest funds in market <Link className="small" href="/funds">See all</Link></h2>
-          <table className="list">
-            <thead><tr><th>Fund</th><th>Status</th><th className="num">Target</th></tr></thead>
-            <tbody>
-              {funds.funds.slice(0, 10).map((f) => (
-                <tr key={f.id}>
-                  <td><Link href={`/firms/${f.firms.id}`}>{f.name}</Link><div className="muted small">{f.firms.name}</div></td>
-                  <td><span className="tag gold">{titleCase(f.status)}</span></td>
-                  <td className="num">{fundSize(f.target_size_low_usd_m, f.target_size_high_usd_m)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+      <div style={{ marginTop: "1.25rem" }}>
         <section>
           <h2>Recent updates <Link className="small" href="/updates">See all</Link></h2>
           <div className="card">
