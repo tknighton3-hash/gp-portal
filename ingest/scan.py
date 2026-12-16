@@ -29,6 +29,7 @@ SKIP_FILES = {".ds_store", "desktop.ini"}
 LINKEDIN_RE = re.compile(r"https?://(?:[a-z]{2,3}\.)?linkedin\.com/in/[A-Za-z0-9\-_%]+/?", re.I)
 # Lines that start a meeting entry: '8-13-24 Zoom with Matt Morris', '11/10/26 Meeting in Munich'
 MEETING_RE = re.compile(r"^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\s+(.{3,200})$")
+NDA_FOLDER_RE = re.compile(r"(^|[^a-z0-9])nda([^a-z0-9]|$)", re.I)
 MEETING_WORDS = re.compile(r"\b(zoom|call|meeting|met|coffee|lunch|dinner|teams|breakfast|drinks|chat|visit)\b", re.I)
 
 SCHEMA = """
@@ -127,7 +128,9 @@ def main(root, out):
                 dirnames[:] = [d for d in dirnames if not d.startswith(".")]
                 rel_dir = os.path.relpath(dirpath, root)
                 parts = [p.lower() for p in os.path.relpath(dirpath, gp_path).split(os.sep)]
-                is_nda = any(p == "nda" or p.startswith("nda ") or p.endswith(" nda") for p in parts)
+                # Any folder below the GP folder whose name has the word NDA in it:
+                # "NDA", "Dataroom (NDA)", "NDA-Clyde". Same rule as portal/lib/sync/parse.ts.
+                is_nda = any(NDA_FOLDER_RE.search(p) for p in parts if p != ".")
                 depth = 0 if dirpath == gp_path else len(parts)
                 for fn in filenames:
                     if fn.lower() in SKIP_FILES or fn.startswith("~$"):

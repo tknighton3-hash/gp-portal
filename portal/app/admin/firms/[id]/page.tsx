@@ -8,7 +8,7 @@ import FirmTags from "@/components/FirmTags";
 export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]">) {
   const id = Number((await params).id);
   const { data: f } = await db().from("firms")
-    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields, folder_path, linkedin_url, summary_internal, summary_client_draft, summary_client, hidden_from_clients")
+    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields, folder_path, linkedin_url, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients")
     .eq("id", id).maybeSingle();
   if (!f) notFound();
   const { data: people } = await db().from("people")
@@ -29,6 +29,12 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
             <textarea name="summary_client" defaultValue={f.summary_client ?? f.summary_client_draft ?? ""} rows={9} />
           </label>
           {!f.summary_client && <p className="muted small" style={{ margin: 0 }}>Pre-filled with the AI draft. Clients see nothing until you save.</p>}
+          {f.summary_client && f.summary_draft_updated_at && f.summary_client_draft && (
+            <div className="small" style={{ margin: 0 }}>
+              <p style={{ margin: 0 }}><span className="tag gold">New AI draft</span> New notes or emails came in on {new Date(f.summary_draft_updated_at).toLocaleDateString("en-US", { dateStyle: "medium" })}. Clients still see your approved summary above. Saving marks this draft as reviewed.</p>
+              <p className="muted" style={{ margin: "0.25rem 0 0" }}>{f.summary_client_draft}</p>
+            </div>
+          )}
           <div className="row">
             <label className="field" style={{ flex: 2 }}><span>Name</span><input name="name" defaultValue={f.name} required /></label>
             <label className="field"><span>Type</span>

@@ -31,6 +31,29 @@ Supabase data that `ingest/` loads and streams documents from OneDrive on demand
   against a bundled city list (`lib/geo`), so no outside map or geocoding service sees
   the data.
 
+## Hourly OneDrive sync
+
+`app/api/cron/sync` runs every hour at :07 (`vercel.json`) and `lib/sync/` does the work:
+
+- It reads Microsoft's change feed for the OneDrive, so each run only sees what changed.
+  The first run walks the whole drive once (it may take a couple of runs) and matches
+  files to the existing records.
+- New GP folders in `PE Prelim DD` / `VC Prelim DD` become firms; new, changed, renamed
+  and moved files update `documents` (same row, so the access log stays linked).
+  Files deleted in OneDrive get `removed_at` and disappear from the portal.
+- A file is NDA if any folder between the GP folder and the file has the word "NDA" in
+  its name (`NDA`, `Dataroom (NDA)`, `NDA-Clyde`). `ingest/scan.py` uses the same rule.
+- When a GP's Word notes or saved emails change, that firm goes into `sync_queue`. The
+  run re-reads its meetings, update emails and LinkedIn links and re-runs the AI step
+  for that firm only (about 5¢ each, at most `SYNC_MAX_AI_FIRMS` per run, default 15).
+  Fields in `edited_fields`, people marked `manual`, the approved `summary_client` and
+  `hidden_from_clients` are never changed. A new AI draft for an approved GP shows under
+  Admin → GP summaries → "New draft since approval".
+- Admin → OneDrive sync lists recent runs, what's waiting, and has a "Sync now" button.
+
+Needs migration `db/migrations/008_onedrive_sync.sql` and the `CRON_SECRET` and
+`GP_ANTHROPIC_API_KEY` environment variables.
+
 ## Setup
 
 The portal runs on its own domain, bought through Vercel with DNS managed in
@@ -77,6 +100,9 @@ or Supabase settings, never into the repo or a chat.
 | `PORTAL_NAME` | Name in the header and on the sign-in page |
 | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | From the Microsoft app registration |
 | `MS_DRIVE_USER` | Sign-in email of the OneDrive that holds the GP folders (or `MS_DRIVE_ID`) |
+| `CRON_SECRET` | Random string (letters and numbers, 32+ characters). Vercel sends it to the hourly sync; other callers are refused |
+| `GP_ANTHROPIC_API_KEY` | Anthropic API key for the sync's AI step |
+| `SYNC_MAX_AI_FIRMS` | Optional: most GPs the AI step re-reads per hourly run (default 15) |
 | `ONEDRIVE_BASE_PATH` | Folder holding `PE Prelim DD` and `VC Prelim DD`, relative to the OneDrive root; empty if they're at the top |
 
 For local development only, `DOCUMENTS_LOCAL_ROOT` reads files from a folder on disk.

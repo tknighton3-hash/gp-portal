@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth/"];
+// /api/cron/ checks CRON_SECRET itself.
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/cron/"];
 
 /** Refreshes the Supabase session cookie and sends anyone without a session to
  *  the login page. Pages and API routes still check access themselves. */

@@ -16,6 +16,7 @@ export default async function AdminFirms({ searchParams }: PageProps<"/admin/fir
   if (show === "needs") q = q.is("summary_client", null).not("summary_client_draft", "is", null).eq("hidden_from_clients", false);
   if (show === "approved") q = q.not("summary_client", "is", null);
   if (show === "hidden") q = q.eq("hidden_from_clients", true);
+  if (show === "redraft") q = q.not("summary_client", "is", null).not("summary_draft_updated_at", "is", null);
   if (term) q = q.ilike("name", `%${term}%`);
   const { data, count } = await q.order("name").range((page - 1) * PAGE, page * PAGE - 1);
   const tab = (key: string, label: string) => (
@@ -26,7 +27,7 @@ export default async function AdminFirms({ searchParams }: PageProps<"/admin/fir
       <h1>GP summaries and visibility</h1>
       <p className="muted">Clients only see a summary once you approve it. The AI draft and your internal notes are never shown to clients.</p>
       <div className="row" style={{ margin: "1rem 0" }}>
-        {tab("needs", "Summary to review")}{tab("approved", "Approved")}{tab("hidden", "Hidden from clients")}{tab("all", "All")}
+        {tab("needs", "Summary to review")}{tab("approved", "Approved")}{tab("redraft", "New draft since approval")}{tab("hidden", "Hidden from clients")}{tab("all", "All")}
         <form className="row"><input type="hidden" name="show" value={show} /><input name="q" placeholder="Search name" defaultValue={term} /><button className="btn small">Search</button></form>
         <span className="muted small">{(count ?? 0).toLocaleString()} GPs</span>
       </div>

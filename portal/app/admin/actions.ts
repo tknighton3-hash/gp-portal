@@ -93,6 +93,8 @@ export async function saveFirmAction(form: FormData) {
     ...Object.fromEntries(changed.map((k) => [k, next[k]])),
     edited_fields: [...new Set([...(cur.edited_fields ?? []), ...changed])],
     summary_client: summary || null,
+    // Saving the summary counts as reviewing the latest AI draft.
+    summary_draft_updated_at: null,
     hidden_from_clients: bool(form, "hidden_from_clients"),
     linkedin_url: normalizeLinkedIn(str(form, "linkedin_url")),
     updated_at: new Date().toISOString(),
@@ -111,7 +113,7 @@ export async function approveDraftAction(form: FormData) {
   const id = num(form, "id");
   const { data } = await db().from("firms").select("summary_client_draft").eq("id", id).single();
   if (!data?.summary_client_draft) return;
-  await db().from("firms").update({ summary_client: data.summary_client_draft, updated_at: new Date().toISOString() }).eq("id", id);
+  await db().from("firms").update({ summary_client: data.summary_client_draft, summary_draft_updated_at: null, updated_at: new Date().toISOString() }).eq("id", id);
   await audit(admin, "admin_change", { firmId: id, detail: "approved AI client summary draft" });
   revalidatePath("/admin/firms");
 }
@@ -123,7 +125,7 @@ export async function approvePageAction(form: FormData) {
   for (const id of ids) {
     const { data } = await db().from("firms").select("summary_client, summary_client_draft").eq("id", id).single();
     if (data && !data.summary_client && data.summary_client_draft) {
-      await db().from("firms").update({ summary_client: data.summary_client_draft, updated_at: new Date().toISOString() }).eq("id", id);
+      await db().from("firms").update({ summary_client: data.summary_client_draft, summary_draft_updated_at: null, updated_at: new Date().toISOString() }).eq("id", id);
       n++;
     }
   }
