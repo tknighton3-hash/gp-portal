@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { runSync } from "@/lib/sync/run";
+import { syncCalendar } from "@/lib/calendar/sync";
 
 // Vercel calls this every hour (vercel.json). It sends CRON_SECRET as a bearer
 // token; anything else is refused.
@@ -18,6 +19,7 @@ function authorized(request: NextRequest): boolean {
 
 export async function GET(request: NextRequest) {
   if (!authorized(request)) return new Response("Unauthorized", { status: 401 });
-  const result = await runSync("cron", 650_000);
-  return Response.json(result, { status: result.status === "error" ? 500 : 200 });
+  const calendar = await syncCalendar(); // quick; never blocks the OneDrive sync
+  const result = await runSync("cron", 600_000);
+  return Response.json({ ...result, calendar }, { status: result.status === "error" ? 500 : 200 });
 }

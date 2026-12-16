@@ -66,6 +66,13 @@ export async function removeUserAction(form: FormData) {
 // edited_fields, so ingest/load.py won't overwrite it later.
 const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website", "hq_city", "hq_state", "hq_country", "region"] as const;
 
+/** "@foo.com, Bar.co.uk" -> ["foo.com", "bar.co.uk"]; used to match calendar meetings. */
+function emailDomains(raw: string): string[] | null {
+  const l = [...new Set(raw.split(/[\s,;]+/).map((x) => x.trim().toLowerCase().replace(/^.*@/, "").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, ""))
+    .filter((x) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)))];
+  return l.length ? l : null;
+}
+
 export async function saveFirmAction(form: FormData) {
   const admin = await requireAdmin();
   const id = num(form, "id");
@@ -97,6 +104,8 @@ export async function saveFirmAction(form: FormData) {
     summary_draft_updated_at: null,
     hidden_from_clients: bool(form, "hidden_from_clients"),
     linkedin_url: normalizeLinkedIn(str(form, "linkedin_url")),
+    email_domains: emailDomains(str(form, "email_domains")),
+    hq_estimated: bool(form, "hq_estimated"),
     updated_at: new Date().toISOString(),
   };
   const { error } = await db().from("firms").update(patch).eq("id", id);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/viewer";
 import { listFirms } from "@/lib/data/portal";
-import { date } from "@/lib/format";
+import { date, hqText } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
 import LinkedInLink from "@/components/LinkedInLink";
 import Pager from "@/components/Pager";
@@ -13,7 +13,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const filters = {
-    q: one("q"), type: one("type"), stage: one("stage"), region: one("region"),
+    q: one("q"), type: one("type"), region: one("region"),
     folder: one("folder"), notes: one("notes"), sort: one("sort"),
   };
   const { firms, total, page, pageSize } = await listFirms(v, { ...filters, page: Number(one("page")) || 1 });
@@ -24,11 +24,6 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
         <label className="field"><span>Search</span><input name="q" defaultValue={filters.q} placeholder="Name, strategy or location" /></label>
         <label className="field"><span>Type</span>
           <select name="type" defaultValue={filters.type ?? ""}><option value="">All</option><option>PE</option><option>VC</option></select>
-        </label>
-        <label className="field"><span>Stage</span>
-          <select name="stage" defaultValue={filters.stage ?? ""}>
-            <option value="">All</option><option value="pre-firm">Pre-firm</option><option value="emerging">Emerging</option><option value="established">Established</option>
-          </select>
         </label>
         <label className="field"><span>Region</span>
           <select name="region" defaultValue={filters.region ?? ""}>
@@ -58,13 +53,12 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
         </thead>
         <tbody>
           {firms.map((f) => {
-            const hq = [f.hq_city, f.hq_state, f.hq_country && f.hq_country !== "United States" ? f.hq_country : f.hq_city ? null : f.hq_country]
-              .filter(Boolean).join(", ");
+            const hq = hqText(f);
             return (
               <tr key={f.id}>
-                <td style={{ minWidth: 180 }}><Link href={`/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} stage={f.stage} hidden={v.kind === "admin" && f.hidden_from_clients} /></div></td>
+                <td style={{ minWidth: 180 }}><Link href={`/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} hidden={v.kind === "admin" && f.hidden_from_clients} /></div></td>
                 <td className="small">{f.strategy || <span className="muted">—</span>}</td>
-                <td className="small" title={f.geography ?? undefined}>{hq || <span className="muted">—</span>}</td>
+                <td className="small" title={f.geography ?? undefined}>{hq || <span className="muted">—</span>}{v.kind === "admin" && f.hq_estimated && hq && <span className="muted" title="Estimated HQ; confirm it on the GP\u2019s edit page"> (est.)</span>}</td>
                 <td className="small">{f.region || <span className="muted">—</span>}</td>
                 <td className="small">{yesNo(f.has_folder)}</td>
                 <td className="small">{yesNo(f.has_notes)}</td>

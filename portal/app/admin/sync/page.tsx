@@ -15,10 +15,11 @@ const when = (s: string | null) =>
   s ? new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }) : "";
 
 export default async function AdminSync() {
-  const [runs, queue, state] = await Promise.all([
+  const [runs, queue, state, cal] = await Promise.all([
     db().from("sync_runs").select("*").order("started_at", { ascending: false }).limit(30),
     db().from("sync_queue").select("firm_id, reason, queued_at, attempts, last_error, firms(name)").order("queued_at").limit(100),
     db().from("sync_state").select("bootstrapped_at, lock_until").eq("id", 1).maybeSingle(),
+    db().from("calendar_state").select("backfilled_at, last_run_at, last_error, events_seen").eq("id", 1).maybeSingle(),
   ]);
   const running = state.data?.lock_until && new Date(state.data.lock_until) > new Date();
   return (
@@ -37,6 +38,13 @@ export default async function AdminSync() {
           {state.data?.bootstrapped_at ? `First full pass finished ${when(state.data.bootstrapped_at)}.` : "The first full pass hasn't finished yet."}
         </span>
       </form>
+
+      <p className="small">
+        <strong>Outlook calendar:</strong>{" "}
+        {!cal.data?.last_run_at ? <span className="muted">not read yet.</span>
+          : cal.data.last_error ? <span style={{ color: "var(--danger)" }}>{cal.data.last_error} (last tried {when(cal.data.last_run_at)})</span>
+          : <span className="muted">last read {when(cal.data.last_run_at)}, {cal.data.events_seen ?? 0} events. Meetings are matched to GPs by attendee email domain (website, or the email domains on the GP&apos;s edit page).</span>}
+      </p>
 
       <h2>Recent runs</h2>
       <table className="list">

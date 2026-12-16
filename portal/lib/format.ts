@@ -21,3 +21,9 @@ export function titleCase(s: string | null): string {
   if (!s) return "";
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** "Austin, TX" / "London, United Kingdom" / "Brazil" from the HQ fields. */
+export function hqText(f: { hq_city: string | null; hq_state: string | null; hq_country: string | null }): string {
+  const country = f.hq_country && (f.hq_country !== "United States" || !f.hq_city) ? f.hq_country : null;
+  return [f.hq_city, f.hq_state, country].filter(Boolean).join(", ");
+}
