@@ -4,7 +4,7 @@ import { geocode, geocodeHq } from "@/lib/geo/geocode";
 import { parseOffice } from "@/lib/format";
 import GpGlobe, { type MapPoint } from "@/components/GpGlobe";
 
-type Row = { id: number; name: string; gp_type: "PE" | "VC" | null; geography: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null; other_offices: string[] | null };
+type Row = { id: number; name: string; gp_type: "PE" | "VC" | "GE" | null; geography: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null; other_offices: string[] | null };
 
 async function allFirms(clientView: boolean): Promise<Row[]> {
   const rows: Row[] = [];

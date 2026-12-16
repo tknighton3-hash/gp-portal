@@ -38,7 +38,7 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
           <div className="row">
             <label className="field" style={{ flex: 2 }}><span>Name</span><input name="name" defaultValue={f.name} required /></label>
             <label className="field"><span>Type</span>
-              <select name="gp_type" defaultValue={f.gp_type ?? ""}><option value="">Unknown</option><option>PE</option><option>VC</option></select>
+              <select name="gp_type" defaultValue={f.gp_type ?? ""}><option value="">Unknown</option><option>PE</option><option>VC</option><option value="GE">GE (growth equity)</option></select>
             </label>
             <label className="field"><span>Stage</span>
               <select name="stage" defaultValue={f.stage ?? ""}>

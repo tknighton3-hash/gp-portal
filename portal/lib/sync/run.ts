@@ -346,7 +346,8 @@ class Mirror {
       f.folder_path = np;
       this.firmsByPath.set(nfc(np), f);
       const gpType = TOP_FOLDERS[np.split("/")[0]];
-      if (gpType && f.gp_type !== gpType) {
+      // Growth equity is set by Trey (both kinds sit in the PE folder), so a move keeps it.
+      if (gpType && f.gp_type !== gpType && f.gp_type !== "GE") {
         check(await db().from("firms").update({ gp_type: gpType }).eq("id", f.id), "firm type");
         f.gp_type = gpType;
       }

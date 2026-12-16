@@ -7,7 +7,7 @@ import { feature, mesh } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import world from "world-atlas/countries-110m.json";
 
-export type MapFirm = { id: number; name: string; type: "PE" | "VC" | null };
+export type MapFirm = { id: number; name: string; type: "PE" | "VC" | "GE" | null };
 export type MapPoint = { key: string; lat: number; lng: number; label: string; precision: "city" | "country" | "region"; firms: MapFirm[] };
 
 const W = 960;
@@ -16,11 +16,11 @@ const topo = world as unknown as Topology<{ countries: GeometryCollection; land:
 const LAND = feature(topo, topo.objects.land);
 const BORDERS = mesh(topo, topo.objects.countries, (a, b) => a !== b);
 const GRATICULE = geoGraticule10();
-const COLORS = { PE: "#5aa2f0", VC: "#4fc98a", mixed: "#e3c066" };
+const COLORS = { PE: "#5aa2f0", VC: "#4fc98a", GE: "#c084fc", mixed: "#e3c066" };
 
 export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unplaced: number }) {
   const [mode, setMode] = useState<"globe" | "flat">("globe");
-  const [type, setType] = useState<"all" | "PE" | "VC">("all");
+  const [type, setType] = useState<"all" | "PE" | "VC" | "GE">("all");
   const [rotation, setRotation] = useState<[number, number]>([60, -30]);
   const [spinning, setSpinning] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
           <button className={`btn small${mode === "flat" ? " primary" : ""}`} onClick={() => { setMode("flat"); setPan([0, 0]); setZoom(1); }}>Flat map</button>
         </div>
         <div className="row">
-          {(["all", "PE", "VC"] as const).map((t) => (
+          {(["all", "PE", "VC", "GE"] as const).map((t) => (
             <button key={t} className={`btn small${type === t ? " primary" : ""}`} onClick={() => setType(t)}>{t === "all" ? "All GPs" : t}</button>
           ))}
         </div>
@@ -133,7 +133,8 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
         <div className="legend">
           <span><span className="dot" style={{ background: COLORS.PE }} />PE</span>
           <span><span className="dot" style={{ background: COLORS.VC }} />VC</span>
-          <span><span className="dot" style={{ background: COLORS.mixed }} />Both</span>
+          <span><span className="dot" style={{ background: COLORS.GE }} />GE</span>
+          <span><span className="dot" style={{ background: COLORS.mixed }} />Mixed</span>
           <span><span className="dot" style={{ background: "transparent", border: "1.5px dashed #888" }} />Country or region only</span>
         </div>
       </div>
@@ -148,9 +149,8 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
               if (mode === "globe" && geoDistance([p.lng, p.lat], center) > Math.PI / 2 - 0.02) return null;
               const xy = projection([p.lng, p.lat]);
               if (!xy) return null;
-              const pe = p.shown.some((f) => f.type === "PE");
-              const vc = p.shown.some((f) => f.type === "VC");
-              const color = pe && vc ? COLORS.mixed : vc ? COLORS.VC : COLORS.PE;
+              const kinds = new Set(p.shown.map((f) => f.type ?? "PE"));
+              const color = kinds.size > 1 ? COLORS.mixed : kinds.has("VC") ? COLORS.VC : kinds.has("GE") ? COLORS.GE : COLORS.PE;
               const r = (3 + Math.sqrt(p.shown.length) * 2.6) / Math.sqrt(Math.min(zoom, 4)) + 1;
               const approx = p.precision !== "city";
               return (

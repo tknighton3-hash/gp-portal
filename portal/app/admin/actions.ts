@@ -82,7 +82,7 @@ export async function saveFirmAction(form: FormData) {
   const gpType = str(form, "gp_type");
   const next: Record<(typeof EDITABLE)[number], unknown> = {
     name: str(form, "name") || cur.name,
-    gp_type: gpType === "PE" || gpType === "VC" ? gpType : null,
+    gp_type: ["PE", "VC", "GE"].includes(gpType) ? gpType : null,
     stage: str(form, "stage") || null,
     strategy: str(form, "strategy") || null,
     sectors: (() => { const l = str(form, "sectors").split(",").map((x) => x.trim()).filter(Boolean); return l.length ? l : null; })(),

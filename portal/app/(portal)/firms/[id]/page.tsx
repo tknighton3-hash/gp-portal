@@ -35,7 +35,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
         </div>
         <div className="card">
           <dl className="facts">
-            {firm.gp_type && <><dt>Type</dt><dd>{firm.gp_type === "PE" ? "Private equity" : "Venture capital"}</dd></>}
+            {firm.gp_type && <><dt>Type</dt><dd>{firm.gp_type === "PE" ? "Private equity" : firm.gp_type === "GE" ? "Growth equity (bootstrapped)" : "Venture capital"}</dd></>}
             {firm.strategy && <><dt>Strategy</dt><dd>{firm.strategy}</dd></>}
             {firm.sectors?.length ? <><dt>Sectors</dt><dd>{firm.sectors.join(", ")}</dd></> : null}
             {hq && <><dt>HQ</dt><dd>{hq}{v.kind === "admin" && firm.hq_estimated && <span className="muted"> (estimated)</span>}</dd></>}

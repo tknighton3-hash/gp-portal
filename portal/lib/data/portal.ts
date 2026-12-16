@@ -34,7 +34,7 @@ export async function listFirms(v: Viewer, f: FirmFilters) {
   const page = Math.max(1, f.page || 1);
   let q = db().from("firm_list").select(FIRM_LIST_COLUMNS, { count: "exact" });
   if (v.kind === "client") q = q.eq("hidden_from_clients", false);
-  if (f.type === "PE" || f.type === "VC") q = q.eq("gp_type", f.type);
+  if (f.type === "PE" || f.type === "VC" || f.type === "GE") q = q.eq("gp_type", f.type);
   if (f.region === "US" || f.region === "Europe" || f.region === "RoW") q = q.eq("region", f.region);
   if (f.region === "none") q = q.is("region", null);
   if (f.folder === "yes" || f.folder === "no") q = q.eq("has_folder", f.folder === "yes");
@@ -116,7 +116,7 @@ export async function listFunds(v: Viewer, f: FundFilters) {
     .select(CLIENT_FUND_COLUMNS + ", firms!inner(id, name, gp_type, geography, hidden_from_clients)", { count: "exact" })
     .in("status", statuses);
   if (v.kind === "client") q = q.eq("firms.hidden_from_clients", false);
-  if (f.type === "PE" || f.type === "VC") q = q.eq("firms.gp_type", f.type);
+  if (f.type === "PE" || f.type === "VC" || f.type === "GE") q = q.eq("firms.gp_type", f.type);
   const { data, count, error } = await q
     .order("target_size_high_usd_m", { ascending: false, nullsFirst: false })
     .range((page - 1) * PAGE, page * PAGE - 1);
@@ -151,12 +151,12 @@ export async function overviewStats(v: Viewer) {
   let raising = db().from("funds").select("id, firms!inner(hidden_from_clients)", { count: "exact", head: true })
     .in("status", RAISING_STATUSES);
   if (v.kind === "client") raising = raising.eq("firms.hidden_from_clients", false);
-  const [all, pe, vc, r, us, eu, row] = await Promise.all([
-    firms(), firms("PE"), firms("VC"), raising, firms(undefined, "US"), firms(undefined, "Europe"), firms(undefined, "RoW"),
+  const [all, pe, vc, ge, r, us, eu, row] = await Promise.all([
+    firms(), firms("PE"), firms("VC"), firms("GE"), raising, firms(undefined, "US"), firms(undefined, "Europe"), firms(undefined, "RoW"),
   ]);
   // Region shares are out of the GPs whose region is known (stated or estimated).
   const regions = { us: us.count ?? 0, europe: eu.count ?? 0, row: row.count ?? 0 };
   const located = regions.us + regions.europe + regions.row;
-  return { firms: all.count ?? 0, pe: pe.count ?? 0, vc: vc.count ?? 0, raising: r.count ?? 0, regions, located };
+  return { firms: all.count ?? 0, pe: pe.count ?? 0, vc: vc.count ?? 0, ge: ge.count ?? 0, raising: r.count ?? 0, regions, located };
 }
 

@@ -12,7 +12,7 @@ export const FIRM_LIST_COLUMNS =
   "id, name, gp_type, strategy, geography, linkedin_url, hq_city, hq_state, hq_country, region, has_folder, has_notes, last_meeting, last_note_meeting, last_calendar_meeting, hq_estimated, hidden_from_clients";
 
 export type FirmListRow = {
-  id: number; name: string; gp_type: "PE" | "VC" | null; strategy: string | null; geography: string | null;
+  id: number; name: string; gp_type: "PE" | "VC" | "GE" | null; strategy: string | null; geography: string | null;
   linkedin_url: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null; region: string | null;
   has_folder: boolean; has_notes: boolean; last_meeting: string | null;
   last_note_meeting: string | null; last_calendar_meeting: string | null; hq_estimated: boolean; hidden_from_clients: boolean;
@@ -46,7 +46,7 @@ export const RAISING_STATUSES = ["raising", "pre-marketing", "first close"];
 export type ClientFirm = {
   id: number;
   name: string;
-  gp_type: "PE" | "VC" | null;
+  gp_type: "PE" | "VC" | "GE" | null;
   strategy: string | null;
   sectors: string[] | null;
   geography: string | null;

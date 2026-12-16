@@ -19,11 +19,12 @@ export default async function Overview() {
   return (
     <>
       <h1>Overview</h1>
-      <p className="muted">Private equity and venture GPs we track, with our most recent meetings and updates.</p>
+      <p className="muted">Private equity, venture and growth equity GPs we track, with our most recent meetings and updates.</p>
       <div className="grid stats" style={{ marginTop: "1rem" }}>
         <div className="card stat"><div className="n">{stats.firms.toLocaleString()}</div><div className="l">GPs tracked</div></div>
         <div className="card stat"><div className="n">{stats.pe.toLocaleString()}</div><div className="l">Private equity</div></div>
         <div className="card stat"><div className="n">{stats.vc.toLocaleString()}</div><div className="l">Venture capital</div></div>
+        <div className="card stat"><div className="n">{stats.ge.toLocaleString()}</div><div className="l">Growth equity</div></div>
         <div className="card stat"><div className="n">{stats.raising.toLocaleString()}</div><div className="l">Funds in market</div></div>
       </div>
       <div className="grid stats" style={{ marginTop: "0.75rem" }}>
