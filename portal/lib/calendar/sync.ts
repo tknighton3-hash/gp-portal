@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/supabase/admin";
-import { graphToken } from "@/lib/docs/source";
+import { graphToken, resetGraphToken, tokenRoles } from "@/lib/docs/source";
 import { FirmMatcher, domainOf, isExcluded, isShared, type FirmForMatch } from "./match";
 
 /**
@@ -52,7 +52,8 @@ async function all<T>(build: (from: number, to: number) => PromiseLike<{ data: u
 }
 
 async function fetchWindow(user: string, start: string, end: string): Promise<GraphEvent[]> {
-  const token = await graphToken();
+  let token = await graphToken();
+  let retried = false;
   const tz = process.env.MS_CALENDAR_TZ || "America/New_York";
   const q = new URLSearchParams({
     startDateTime: `${start}T00:00:00`,
@@ -67,7 +68,23 @@ async function fetchWindow(user: string, start: string, end: string): Promise<Gr
       headers: { authorization: `Bearer ${token}`, prefer: `outlook.timezone="${tz}"` },
       cache: "no-store",
     });
-    if (res.status === 403 || res.status === 401) throw new Error("Calendar permission (Calendars.Read) is not granted yet");
+    if (res.status === 403 || res.status === 401) {
+      // A token issued before the permission was granted doesn't carry it: get a fresh one once.
+      if (!retried) {
+        retried = true;
+        resetGraphToken();
+        token = await graphToken();
+        continue;
+      }
+      const code = await res.json().then((j: { error?: { code?: string } }) => j.error?.code ?? "", () => "");
+      const roles = tokenRoles(token);
+      const has = roles.includes("Calendars.Read") || roles.includes("Calendars.ReadBasic.All") || roles.includes("Calendars.ReadWrite");
+      throw new Error(
+        has
+          ? `Microsoft refused the calendar read (${res.status}${code ? ` ${code}` : ""}) although Calendars.Read is granted; check that the mailbox is right and no Exchange app access policy blocks it`
+          : `Calendar permission (Calendars.Read, Application) is not granted yet; the app currently has: ${roles.join(", ") || "no application permissions"}`,
+      );
+    }
     if (!res.ok) throw new Error(`Calendar read failed (${res.status})`);
     const j = (await res.json()) as { value: GraphEvent[]; "@odata.nextLink"?: string };
     out.push(...j.value);

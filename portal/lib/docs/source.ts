@@ -42,6 +42,21 @@ export async function graphToken(): Promise<string> {
   return token.value;
 }
 
+/** Drops the cached token, so the next call gets one with newly granted permissions. */
+export function resetGraphToken(): void {
+  token = null;
+}
+
+/** The application permissions (roles) inside a Graph token. Names only, no secrets. */
+export function tokenRoles(value: string): string[] {
+  try {
+    const payload = JSON.parse(Buffer.from(value.split(".")[1], "base64url").toString("utf8")) as { roles?: string[] };
+    return payload.roles ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export class DocumentSourceError extends Error {}
 
 export function drivePrefix(): string {
