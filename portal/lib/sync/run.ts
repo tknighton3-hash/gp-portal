@@ -64,6 +64,13 @@ type Counts = {
 };
 
 const nfc = (s: string) => s.normalize("NFC");
+// OneDrive reports characters Windows can't use in names (: " * ? < > |) as
+// character references, e.g. "Legion (fka &#x22;Artisanal&#x22;)". Store the real name.
+const itemName = (s: string | undefined) =>
+  (s ?? "").replace(/&#(x[0-9a-f]+|\d+);/gi, (m, c: string) => {
+    const cp = c[0] === "x" || c[0] === "X" ? parseInt(c.slice(1), 16) : parseInt(c, 10);
+    return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+  });
 const isNote = (d: { is_internal_note: boolean; ext: string | null }) => d.is_internal_note || d.ext === "eml";
 const inTops = (p: string | null): p is string => !!p && p.split("/")[0] in TOP_FOLDERS;
 
@@ -215,7 +222,7 @@ class Mirror {
         this.folders.set(it.id, { parent: null, name: "" });
         upserts.push({ id: it.id, parent_id: null, name: "" });
       } else {
-        const f = { parent: it.parentReference?.id ?? null, name: it.name ?? "" };
+        const f = { parent: it.parentReference?.id ?? null, name: itemName(it.name) };
         this.folders.set(it.id, f);
         upserts.push({ id: it.id, parent_id: f.parent, name: f.name });
       }
@@ -252,13 +259,14 @@ class Mirror {
         continue;
       }
       if (!it.file || !it.name) continue;
+      const name = itemName(it.name);
       const parentId = it.parentReference?.id;
       if (!parentId || !this.folders.has(parentId)) {
         this.pending.set(it.id, it); // its folder arrives later in the feed
         continue;
       }
       const dir = this.relPath(parentId);
-      const path = dir === null ? null : dir ? `${dir}/${it.name}` : it.name;
+      const path = dir === null ? null : dir ? `${dir}/${name}` : name;
       const facts = path ? fileFacts(path) : null;
       const existing = this.docsByItem.get(it.id) ?? (path ? this.docsByPath.get(nfc(path)) : undefined);
       if (!path || !facts) {
@@ -269,7 +277,7 @@ class Mirror {
       const firm = await this.ensureFirm(facts.firmPath, null);
       const modified = it.fileSystemInfo?.lastModifiedDateTime ?? it.lastModifiedDateTime ?? null;
       const row = {
-        firm_id: firm.id, path, file_name: it.name, ext: facts.ext, size_bytes: it.size ?? null,
+        firm_id: firm.id, path, file_name: name, ext: facts.ext, size_bytes: it.size ?? null,
         modified_at: modified, is_nda: facts.isNda, is_internal_note: facts.isInternalNote,
         onedrive_id: it.id, removed_at: null, synced_at: this.now,
       };
@@ -281,9 +289,9 @@ class Mirror {
         const contentChanged = !!existing.removed_at || existing.size_bytes !== row.size_bytes || !!timeMoved;
         const moved = existing.firm_id !== firm.id || nfc(existing.path) !== nfc(path);
         if (isNote(row) && (contentChanged || moved || existing.is_internal_note !== row.is_internal_note)) {
-          this.queueFirm(firm.id, contentChanged ? `changed ${it.name}` : `moved ${it.name}`);
+          this.queueFirm(firm.id, contentChanged ? `changed ${name}` : `moved ${name}`);
         }
-        if (isNote(existing) && existing.firm_id !== firm.id) this.queueFirm(existing.firm_id, `moved out ${it.name}`);
+        if (isNote(existing) && existing.firm_id !== firm.id) this.queueFirm(existing.firm_id, `moved out ${name}`);
         if (existing.onedrive_id && existing.onedrive_id !== it.id) this.docsByItem.delete(existing.onedrive_id);
         this.docsByPath.delete(nfc(existing.path));
         const dirty = contentChanged || moved || existing.is_nda !== row.is_nda || existing.onedrive_id !== it.id ||
@@ -294,7 +302,7 @@ class Mirror {
         if (dirty) this.counts.docs_updated++;
       } else {
         inserts.push(row);
-        if (isNote(row)) this.queueFirm(firm.id, `new ${it.name}`);
+        if (isNote(row)) this.queueFirm(firm.id, `new ${name}`);
       }
     }
     await this.markRemoved(removed);
@@ -364,6 +372,7 @@ class Mirror {
   async finishBootstrap(startedAt: string) {
     const stale = [...this.docsByPath.values()].filter((d) => !d.removed_at && (!d.synced_at || d.synced_at < startedAt));
     await this.markRemoved(stale);
+    await this.saveQueue();
   }
 }
 
