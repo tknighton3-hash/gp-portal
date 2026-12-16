@@ -119,7 +119,10 @@ export function parseNote(buf: Uint8Array, seen: Set<string>): NoteFacts {
     }
   });
   for (const url of rels.match(LINKEDIN_RE) ?? []) addLink(url, "");
-  return { text: lines.join("\n"), links, meetings };
+  // Notes are kept newest first, so the top dated line is the latest meeting. A later
+  // date further down is a plan or a typo, not a meeting that happened after it.
+  const top = meetings[0]?.date;
+  return { text: lines.join("\n"), links, meetings: top ? meetings.filter((m) => m.date <= top) : meetings };
 }
 
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
