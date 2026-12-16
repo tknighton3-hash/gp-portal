@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/supabase/admin";
 import {
   CLIENT_FIRM_COLUMNS, CLIENT_FUND_COLUMNS, CLIENT_PERSON_COLUMNS, CLIENT_UPDATE_COLUMNS,
-  CLIENT_DOCUMENT_COLUMNS, CLIENT_HIDDEN_EXTS, CLIENT_HIDDEN_FILE_NAME, CLIENT_HIDDEN_UPDATE_PREFIXES, RAISING_STATUSES,
+  CLIENT_DOCUMENT_COLUMNS, FIRM_LIST_COLUMNS, type FirmListRow, CLIENT_HIDDEN_EXTS, CLIENT_HIDDEN_FILE_NAME, CLIENT_HIDDEN_UPDATE_PREFIXES, RAISING_STATUSES,
   type ClientFirm, type ClientFund, type ClientDocument,
 } from "@/lib/visibility";
 import { canSeeNda, type Viewer } from "@/lib/viewer";
@@ -26,19 +26,34 @@ function escapeLike(s: string) {
   return s.replace(/[%_,()\\]/g, " ").trim();
 }
 
-export type FirmFilters = { q?: string; type?: string; stage?: string; page?: number };
+export type FirmFilters = {
+  q?: string; type?: string; stage?: string; region?: string; folder?: string; notes?: string; sort?: string; page?: number;
+};
 
 export async function listFirms(v: Viewer, f: FirmFilters) {
   const page = Math.max(1, f.page || 1);
-  let q = db().from("firms").select(CLIENT_FIRM_COLUMNS + ", hidden_from_clients", { count: "exact" });
+  let q = db().from("firm_list").select(FIRM_LIST_COLUMNS, { count: "exact" });
   if (v.kind === "client") q = q.eq("hidden_from_clients", false);
   if (f.type === "PE" || f.type === "VC") q = q.eq("gp_type", f.type);
   if (f.stage) q = q.eq("stage", f.stage);
+  if (f.region === "US" || f.region === "Europe" || f.region === "RoW") q = q.eq("region", f.region);
+  if (f.region === "none") q = q.is("region", null);
+  if (f.folder === "yes" || f.folder === "no") q = q.eq("has_folder", f.folder === "yes");
+  if (f.notes === "yes" || f.notes === "no") q = q.eq("has_notes", f.notes === "yes");
   const term = f.q ? escapeLike(f.q) : "";
-  if (term) q = q.or(`name.ilike.%${term}%,strategy.ilike.%${term}%,geography.ilike.%${term}%`);
-  const { data, count, error } = await q.order("name").range((page - 1) * PAGE, page * PAGE - 1);
+  if (term) q = q.or(`name.ilike.%${term}%,strategy.ilike.%${term}%,geography.ilike.%${term}%,hq_city.ilike.%${term}%,hq_country.ilike.%${term}%`);
+  q = f.sort === "meeting"
+    ? q.order("last_meeting", { ascending: false, nullsFirst: false }).order("name")
+    : q.order("name");
+  const { data, count, error } = await q.range((page - 1) * PAGE, page * PAGE - 1);
   if (error) throw error;
-  return { firms: (data ?? []) as unknown as (ClientFirm & { hidden_from_clients: boolean })[], total: count ?? 0, page, pageSize: PAGE };
+  return { firms: (data ?? []) as unknown as FirmListRow[], total: count ?? 0, page, pageSize: PAGE };
+}
+
+/** Coverage facts for one GP, from the firm_list view. */
+export async function firmCoverage(id: number) {
+  const { data } = await db().from("firm_list").select("has_folder, has_notes, last_meeting").eq("id", id).maybeSingle();
+  return data as { has_folder: boolean; has_notes: boolean; last_meeting: string | null } | null;
 }
 
 export async function getFirm(v: Viewer, id: number) {
@@ -47,7 +62,8 @@ export async function getFirm(v: Viewer, id: number) {
   const { data: firm } = await q.maybeSingle();
   if (!firm) return null;
 
-  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS + ", is_internal_note").eq("firm_id", id);
+  // Files deleted in OneDrive keep their row (removed_at set) but aren't listed.
+  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS + ", is_internal_note").eq("firm_id", id).is("removed_at", null);
   if (v.kind === "client") {
     docs = docs.eq("is_internal_note", false).not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
   }

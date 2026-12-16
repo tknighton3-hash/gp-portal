@@ -4,7 +4,18 @@
  * folder_path, interaction bodies, deals) never leave the server for a client.
  */
 export const CLIENT_FIRM_COLUMNS =
-  "id, name, gp_type, is_pre_firm, strategy, sectors, stage, geography, website, linkedin_url, summary_client";
+  "id, name, gp_type, is_pre_firm, strategy, sectors, stage, geography, website, linkedin_url, hq_city, hq_state, hq_country, region, summary_client";
+
+/** Columns of the firm_list view (db/migrations/007). Trey chose to show all of
+ *  them to clients, coverage facts included. */
+export const FIRM_LIST_COLUMNS =
+  "id, name, gp_type, stage, strategy, geography, linkedin_url, hq_city, hq_state, hq_country, region, has_folder, has_notes, last_meeting, hidden_from_clients";
+
+export type FirmListRow = {
+  id: number; name: string; gp_type: "PE" | "VC" | null; stage: string | null; strategy: string | null; geography: string | null;
+  linkedin_url: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null; region: string | null;
+  has_folder: boolean; has_notes: boolean; last_meeting: string | null; hidden_from_clients: boolean;
+};
 
 export const CLIENT_FUND_COLUMNS =
   "id, firm_id, name, target_size_low_usd_m, target_size_high_usd_m, vintage, status, first_close, final_close";
@@ -42,6 +53,10 @@ export type ClientFirm = {
   geography: string | null;
   website: string | null;
   linkedin_url: string | null;
+  hq_city: string | null;
+  hq_state: string | null;
+  hq_country: string | null;
+  region: string | null;
   summary_client: string | null;
 };
 

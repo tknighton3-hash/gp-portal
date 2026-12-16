@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/viewer";
-import { getFirm } from "@/lib/data/portal";
+import { getFirm, firmCoverage } from "@/lib/data/portal";
 import { audit } from "@/lib/audit";
 import { fundSize, date, fileSize, titleCase } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
@@ -15,6 +15,8 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
   if (!data) notFound();
   await audit(v, "view_firm", { firmId: id });
   const { firm, people, funds, updates, documents, lockedNdaCount } = data;
+  const cov = await firmCoverage(id);
+  const hq = [firm.hq_city, firm.hq_state, firm.hq_country].filter(Boolean).join(", ");
   const website = firm.website && /^https?:\/\//.test(firm.website) ? firm.website : firm.website ? `https://${firm.website}` : null;
 
   return (
@@ -37,8 +39,14 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
             {firm.stage && <><dt>Stage</dt><dd>{titleCase(firm.stage)}</dd></>}
             {firm.strategy && <><dt>Strategy</dt><dd>{firm.strategy}</dd></>}
             {firm.sectors?.length ? <><dt>Sectors</dt><dd>{firm.sectors.join(", ")}</dd></> : null}
-            {firm.geography && <><dt>Location</dt><dd>{firm.geography}</dd></>}
+            {hq && <><dt>HQ</dt><dd>{hq}</dd></>}
+            {firm.region && <><dt>Region</dt><dd>{firm.region === "RoW" ? "Rest of world" : firm.region}</dd></>}
+            {firm.geography && <><dt>{hq ? "Focus" : "Location"}</dt><dd>{firm.geography}</dd></>}
             {website && <><dt>Website</dt><dd><a href={website} target="_blank" rel="noopener noreferrer">{firm.website}</a></dd></>}
+            {cov && <><dt>GPE coverage</dt><dd>
+              {cov.has_folder ? "Folder" : "No folder"} · {cov.has_notes ? "meeting notes" : "no meeting notes"}
+              {cov.last_meeting && <> · last met {date(cov.last_meeting)}</>}
+            </dd></>}
             {firm.linkedin_url && <><dt>LinkedIn</dt><dd><LinkedInLink href={firm.linkedin_url} label="Company page" /></dd></>}
           </dl>
         </div>

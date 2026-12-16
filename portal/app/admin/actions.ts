@@ -64,13 +64,13 @@ export async function removeUserAction(form: FormData) {
 
 // Firm fields the extraction also fills. Editing one records it in
 // edited_fields, so ingest/load.py won't overwrite it later.
-const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website"] as const;
+const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website", "hq_city", "hq_state", "hq_country", "region"] as const;
 
 export async function saveFirmAction(form: FormData) {
   const admin = await requireAdmin();
   const id = num(form, "id");
   const { data: cur, error: readErr } = await db().from("firms")
-    .select("name, gp_type, stage, strategy, sectors, geography, website, edited_fields").eq("id", id).single();
+    .select("name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields").eq("id", id).single();
   if (readErr) throw readErr;
   const gpType = str(form, "gp_type");
   const next: Record<(typeof EDITABLE)[number], unknown> = {
@@ -81,6 +81,10 @@ export async function saveFirmAction(form: FormData) {
     sectors: (() => { const l = str(form, "sectors").split(",").map((x) => x.trim()).filter(Boolean); return l.length ? l : null; })(),
     geography: str(form, "geography") || null,
     website: str(form, "website") || null,
+    hq_city: str(form, "hq_city") || null,
+    hq_state: str(form, "hq_state").toUpperCase() || null,
+    hq_country: str(form, "hq_country") || null,
+    region: ["US", "Europe", "RoW"].includes(str(form, "region")) ? str(form, "region") : null,
   };
   const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const changed = EDITABLE.filter((k) => !same(next[k], (cur as Record<string, unknown>)[k]));

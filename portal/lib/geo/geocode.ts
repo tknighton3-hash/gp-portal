@@ -1,5 +1,6 @@
 import "server-only";
 import citiesRaw from "./cities.json";
+import { regionForCountry, countryCode, type Region } from "./regions";
 
 /**
  * Best-effort location for a firm's free-text geography ("US (Denver-based)",
@@ -8,7 +9,10 @@ import citiesRaw from "./cities.json";
  * Prefers the first city named, then the first country or region.
  */
 
-export type Place = { lat: number; lng: number; label: string; precision: "city" | "country" | "region" };
+export type Place = {
+  lat: number; lng: number; label: string; precision: "city" | "country" | "region";
+  city?: string; state?: string; cc?: string | null; region?: Region | null;
+};
 
 type City = [name: string, cc: string, admin: string, lat: number, lng: number, pop: number];
 const CITIES = citiesRaw as City[];
@@ -201,7 +205,7 @@ function run(text: string): Place | null {
   if (st && US_STATES.has(st[2])) {
     const list = cityIndex().get(st[1].trim().split(/\s*[(/;]\s*/).pop()!.toLowerCase()) ?? [];
     const c = list.find((x) => x[1] === "US" && x[2] === st[2]);
-    if (c) return { lat: c[3], lng: c[4], label: `${c[0]}, ${st[2]}`, precision: "city" };
+    if (c) return cityPlace(c);
   }
 
   // 2. Aliases and capitalised phrases, in the order they appear.
@@ -244,14 +248,50 @@ function run(text: string): Place | null {
       return /(based in|HQ in|HQ|headquartered in)\s*$/i.test(before) || /^[A-Z][\w .'-]*?[- ](based|HQ)\b/.test(after);
     });
     const c = (base ?? hits[0]).city;
-    return { lat: c[3], lng: c[4], label: c[1] === "US" && !c[0].includes(",") ? `${c[0]}, ${c[2]}` : c[0], precision: "city" };
+    return cityPlace(c);
   }
 
   // 3. First country or region named.
   if (areaHits.length) {
     areaHits.sort((a, b) => a.at - b.at || b.key.length - a.key.length);
-    const [lat, lng, label, , kind] = AREAS[areaHits[0].key];
-    return { lat, lng, label, precision: kind };
+    const [lat, lng, label, cc, kind] = AREAS[areaHits[0].key];
+    // A region named alone (Europe, DACH, Nordics) still says which bucket it's in.
+    let region: Region | null = null;
+    if (kind === "country") region = regionForCountry(cc);
+    else if (EUROPE_AREAS.has(label)) region = "Europe";
+    else if (cc === "US" && label !== "North America") region = "US"; // US states and regions
+    return { lat, lng, label, precision: kind, cc: kind === "country" || region === "US" ? cc : null, region };
+  }
+  return null;
+}
+
+const EUROPE_AREAS = new Set(["Europe", "Western Europe", "Southern Europe", "Northern Europe", "Central and Eastern Europe",
+  "Eastern Europe", "DACH", "Benelux", "Nordics", "Baltics"]);
+
+function cityPlace(c: City): Place {
+  const us = c[1] === "US";
+  const name = c[0].replace(/, D\.C\.$/, "");
+  return {
+    lat: c[3], lng: c[4], precision: "city",
+    label: us && !c[0].includes(",") ? `${c[0]}, ${c[2]}` : c[0],
+    city: name === "New York City" ? "New York" : name,
+    state: us ? c[2] : undefined,
+    cc: c[1],
+    region: regionForCountry(c[1]),
+  };
+}
+
+/** Location for a GP whose HQ Trey set by hand. */
+export function geocodeHq(city: string | null, state: string | null, country: string | null): Place | null {
+  const cc = countryCode(country) ?? (state && US_STATES.has(state.toUpperCase()) ? "US" : null);
+  if (city) {
+    const list = cityIndex().get(city.toLowerCase()) ?? cityIndex().get(city.toLowerCase() === "new york" ? "new york city" : "") ?? [];
+    const c = list.find((x) => (!cc || x[1] === cc) && (!state || x[1] !== "US" || x[2] === state.toUpperCase())) ?? (cc ? undefined : list[0]);
+    if (c) return { ...cityPlace(c), label: [city, state, cc && cc !== "US" ? country : null].filter(Boolean).join(", ") };
+  }
+  if (cc) {
+    const key = Object.keys(AREAS).find((k) => AREAS[k][3] === cc && AREAS[k][4] === "country");
+    if (key) { const [lat, lng, label] = AREAS[key]; return { lat, lng, label, precision: "country", cc, region: regionForCountry(cc) }; }
   }
   return null;
 }

@@ -25,7 +25,9 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
   const [spinning, setSpinning] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number; p: MapPoint & { shown: MapFirm[] } } | null>(null);
-  const drag = useRef<{ x: number; y: number; r: [number, number] } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<[number, number]>([0, 0]);
+  const drag = useRef<{ x: number; y: number; r: [number, number]; p: [number, number] } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const visible = useMemo(
@@ -52,9 +54,36 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
   }, [spinning, mode]);
 
   const projection: GeoProjection = useMemo(() => {
-    if (mode === "globe") return geoOrthographic().scale(265).translate([W / 2, H / 2]).rotate([rotation[0], rotation[1]]).clipAngle(90);
-    return geoEqualEarth().fitExtent([[10, 10], [W - 10, H - 10]], { type: "Sphere" });
-  }, [mode, rotation]);
+    if (mode === "globe") return geoOrthographic().scale(265 * zoom).translate([W / 2, H / 2]).rotate([rotation[0], rotation[1]]).clipAngle(90);
+    const p = geoEqualEarth().fitExtent([[10, 10], [W - 10, H - 10]], { type: "Sphere" });
+    const [tx, ty] = p.translate();
+    return p.scale(p.scale() * zoom).translate([W / 2 + (tx - W / 2) * zoom + pan[0], H / 2 + (ty - H / 2) * zoom + pan[1]]);
+  }, [mode, rotation, zoom, pan]);
+
+  // Zoom with the mouse wheel or trackpad, and the + / − buttons.
+  // `at` is the point (in map units) to keep still on the flat map, e.g. the cursor.
+  const modeRef = useRef(mode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  const zoomBy = (f: number, at?: [number, number]) => {
+    setSpinning(false);
+    setZoom((z) => {
+      const nz = Math.max(1, Math.min(40, z * f));
+      const [cx, cy] = at && modeRef.current === "flat" ? [at[0] - W / 2, at[1] - H / 2] : [0, 0];
+      setPan(([x, y]) => (nz === 1 ? [0, 0] : [cx - (cx - x) * (nz / z), cy - (cy - y) * (nz / z)]));
+      return nz;
+    });
+  };
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomBy(Math.exp(-e.deltaY * 0.0015), [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
   const path = geoPath(projection);
   const center: [number, number] = [-rotation[0], -rotation[1]];
 
@@ -63,16 +92,19 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H, px: e.clientX - r.left, py: e.clientY - r.top };
   };
   const onDown = (e: React.PointerEvent) => {
-    if (mode !== "globe") return;
     setSpinning(false);
     const { x, y } = toSvg(e);
-    drag.current = { x, y, r: rotation };
+    drag.current = { x, y, r: rotation, p: pan };
     (e.target as Element).setPointerCapture?.(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
     if (!drag.current) return;
     const { x, y } = toSvg(e);
-    const k = 0.25;
+    if (mode === "flat") {
+      setPan([drag.current.p[0] + (x - drag.current.x), drag.current.p[1] + (y - drag.current.y)]);
+      return;
+    }
+    const k = 0.25 / zoom;
     setRotation([drag.current.r[0] + (x - drag.current.x) * k, Math.max(-80, Math.min(80, drag.current.r[1] - (y - drag.current.y) * k))]);
   };
   const onUp = () => { drag.current = null; };
@@ -83,8 +115,8 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
     <div className="stack">
       <div className="row">
         <div className="row">
-          <button className={`btn small${mode === "globe" ? " primary" : ""}`} onClick={() => setMode("globe")}>Globe</button>
-          <button className={`btn small${mode === "flat" ? " primary" : ""}`} onClick={() => setMode("flat")}>Flat map</button>
+          <button className={`btn small${mode === "globe" ? " primary" : ""}`} onClick={() => { setMode("globe"); setPan([0, 0]); setZoom(1); }}>Globe</button>
+          <button className={`btn small${mode === "flat" ? " primary" : ""}`} onClick={() => { setMode("flat"); setPan([0, 0]); setZoom(1); }}>Flat map</button>
         </div>
         <div className="row">
           {(["all", "PE", "VC"] as const).map((t) => (
@@ -92,6 +124,11 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
           ))}
         </div>
         {mode === "globe" && <button className="btn small" onClick={() => setSpinning((s) => !s)}>{spinning ? "Pause" : "Spin"}</button>}
+        <div className="row" style={{ gap: ".3rem" }}>
+          <button className="btn small" onClick={() => zoomBy(1.6)} aria-label="Zoom in">+</button>
+          <button className="btn small" onClick={() => zoomBy(1 / 1.6)} aria-label="Zoom out">−</button>
+          {zoom > 1 && <button className="btn small" onClick={() => { setZoom(1); setPan([0, 0]); }}>Reset</button>}
+        </div>
         <div className="spacer" />
         <div className="legend">
           <span><span className="dot" style={{ background: COLORS.PE }} />PE</span>
@@ -114,7 +151,7 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
               const pe = p.shown.some((f) => f.type === "PE");
               const vc = p.shown.some((f) => f.type === "VC");
               const color = pe && vc ? COLORS.mixed : vc ? COLORS.VC : COLORS.PE;
-              const r = 3 + Math.sqrt(p.shown.length) * 2.6;
+              const r = (3 + Math.sqrt(p.shown.length) * 2.6) / Math.sqrt(Math.min(zoom, 4)) + 1;
               const approx = p.precision !== "city";
               return (
                 <circle
@@ -155,11 +192,11 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
           ) : (
             <>
               <h3>{total.toLocaleString()} GPs on the map</h3>
-              <p className="muted small">Drag to turn the globe. Click a dot to list the GPs there. {unplaced > 0 && `${unplaced} GPs have no location on file yet.`}</p>
+              <p className="muted small">Drag to turn the globe, scroll or use + and − to zoom. Click a dot to list the GPs there. {unplaced > 0 && `${unplaced} GPs have no location on file yet.`}</p>
               <ul className="plain">
                 {visible.slice(0, 15).map((p) => (
                   <li key={p.key} className="row" style={{ justifyContent: "space-between" }}>
-                    <a href="#" onClick={(e) => { e.preventDefault(); setSelected(p.key); setSpinning(false); setRotation([-p.lng, -p.lat]); }}>{p.label}</a>
+                    <a href="#" onClick={(e) => { e.preventDefault(); setSelected(p.key); setSpinning(false); setRotation([-p.lng, -p.lat]); if (mode === "flat") setPan([0, 0]); }}>{p.label}</a>
                     <span className="muted small">{p.shown.length}</span>
                   </li>
                 ))}

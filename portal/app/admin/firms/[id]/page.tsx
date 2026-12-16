@@ -8,7 +8,7 @@ import FirmTags from "@/components/FirmTags";
 export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]">) {
   const id = Number((await params).id);
   const { data: f } = await db().from("firms")
-    .select("id, name, gp_type, stage, strategy, sectors, geography, website, edited_fields, folder_path, linkedin_url, summary_internal, summary_client_draft, summary_client, hidden_from_clients")
+    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields, folder_path, linkedin_url, summary_internal, summary_client_draft, summary_client, hidden_from_clients")
     .eq("id", id).maybeSingle();
   if (!f) notFound();
   const { data: people } = await db().from("people")
@@ -42,7 +42,15 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
           </div>
           <label className="field"><span>Strategy</span><input name="strategy" defaultValue={f.strategy ?? ""} /></label>
           <label className="field"><span>Sectors (comma-separated)</span><input name="sectors" defaultValue={(f.sectors ?? []).join(", ")} /></label>
-          <label className="field"><span>Location</span><input name="geography" defaultValue={f.geography ?? ""} placeholder="e.g. London-based; UK focus" /></label>
+          <div className="row">
+            <label className="field" style={{ flex: 2 }}><span>HQ city</span><input name="hq_city" defaultValue={f.hq_city ?? ""} /></label>
+            <label className="field" style={{ width: 80 }}><span>State</span><input name="hq_state" defaultValue={f.hq_state ?? ""} placeholder="TX" maxLength={3} style={{ width: 80 }} /></label>
+            <label className="field" style={{ flex: 2 }}><span>Country</span><input name="hq_country" defaultValue={f.hq_country ?? ""} placeholder="United States" /></label>
+            <label className="field"><span>Region</span>
+              <select name="region" defaultValue={f.region ?? ""}><option value="">Not set</option><option>US</option><option>Europe</option><option value="RoW">Rest of world</option></select>
+            </label>
+          </div>
+          <label className="field"><span>Location / focus (free text)</span><input name="geography" defaultValue={f.geography ?? ""} placeholder="e.g. London-based; UK focus" /></label>
           <label className="field"><span>Website</span><input name="website" defaultValue={f.website ?? ""} /></label>
           {f.edited_fields?.length ? <p className="muted small" style={{ margin: 0 }}>Edited by you, kept on data refresh: {f.edited_fields.join(", ")}</p> : null}
           <label className="field"><span>Company LinkedIn page (optional)</span>
