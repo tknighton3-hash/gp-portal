@@ -64,7 +64,7 @@ export async function removeUserAction(form: FormData) {
 
 // Firm fields the extraction also fills. Editing one records it in
 // edited_fields, so ingest/load.py won't overwrite it later.
-const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website", "hq_city", "hq_state", "hq_country", "region"] as const;
+const EDITABLE = ["name", "gp_type", "stage", "strategy", "sectors", "geography", "website", "hq_city", "hq_state", "hq_country", "region", "other_offices"] as const;
 
 /** "@foo.com, Bar.co.uk" -> ["foo.com", "bar.co.uk"]; used to match calendar meetings. */
 function emailDomains(raw: string): string[] | null {
@@ -77,12 +77,12 @@ export async function saveFirmAction(form: FormData) {
   const admin = await requireAdmin();
   const id = num(form, "id");
   const { data: cur, error: readErr } = await db().from("firms")
-    .select("name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, edited_fields, linkedin_url, linkedin_source").eq("id", id).single();
+    .select("name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, other_offices, edited_fields, linkedin_url, linkedin_source").eq("id", id).single();
   if (readErr) throw readErr;
   const gpType = str(form, "gp_type");
   const next: Record<(typeof EDITABLE)[number], unknown> = {
     name: str(form, "name") || cur.name,
-    gp_type: gpType === "PE" || gpType === "VC" ? gpType : null,
+    gp_type: ["PE", "VC", "GE"].includes(gpType) ? gpType : null,
     stage: str(form, "stage") || null,
     strategy: str(form, "strategy") || null,
     sectors: (() => { const l = str(form, "sectors").split(",").map((x) => x.trim()).filter(Boolean); return l.length ? l : null; })(),
@@ -92,6 +92,7 @@ export async function saveFirmAction(form: FormData) {
     hq_state: str(form, "hq_state").toUpperCase() || null,
     hq_country: str(form, "hq_country") || null,
     region: ["US", "Europe", "RoW"].includes(str(form, "region")) ? str(form, "region") : null,
+    other_offices: (() => { const l = str(form, "other_offices").split(";").map((x) => x.trim()).filter(Boolean); return l.length ? l : null; })(),
   };
   const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const changed = EDITABLE.filter((k) => !same(next[k], (cur as Record<string, unknown>)[k]));

@@ -59,6 +59,7 @@ table.list td.num { text-align: right; white-space: nowrap; }
 .tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: .08rem .45rem; border-radius: 999px; background: #eef1f5; color: var(--ink-2); margin-right: .25rem; white-space: nowrap; }
 .tag.PE { background: #e4eef9; color: var(--pe); }
 .tag.VC { background: #e3f3ea; color: var(--vc); }
+.tag.GE { background: #f3e8ff; color: #7e22ce; }
 .tag.nda { background: #fbe9e7; color: var(--danger); }
 .tag.hidden { background: #333; color: #fff; }
 .tag.gold { background: #f6eedb; color: #7d6220; }

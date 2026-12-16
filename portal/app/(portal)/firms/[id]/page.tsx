@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/viewer";
 import { getFirm, firmCoverage } from "@/lib/data/portal";
 import { audit } from "@/lib/audit";
-import { fundSize, date, fileSize, titleCase } from "@/lib/format";
+import { fundSize, date, fileSize, titleCase, officesText } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
 import LinkedInLink from "@/components/LinkedInLink";
 
@@ -35,11 +35,12 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
         </div>
         <div className="card">
           <dl className="facts">
-            {firm.gp_type && <><dt>Type</dt><dd>{firm.gp_type === "PE" ? "Private equity" : "Venture capital"}</dd></>}
+            {firm.gp_type && <><dt>Type</dt><dd>{firm.gp_type === "PE" ? "Private equity" : firm.gp_type === "GE" ? "Growth equity (bootstrapped)" : "Venture capital"}</dd></>}
             {firm.strategy && <><dt>Strategy</dt><dd>{firm.strategy}</dd></>}
             {firm.sectors?.length ? <><dt>Sectors</dt><dd>{firm.sectors.join(", ")}</dd></> : null}
             {hq && <><dt>HQ</dt><dd>{hq}{v.kind === "admin" && firm.hq_estimated && <span className="muted"> (estimated)</span>}</dd></>}
             {firm.region && <><dt>Region</dt><dd>{firm.region === "RoW" ? "Rest of world" : firm.region}</dd></>}
+            {firm.other_offices?.length ? <><dt>Partners also in</dt><dd>{officesText(firm.other_offices)}</dd></> : null}
             {firm.geography && <><dt>{hq ? "Focus" : "Location"}</dt><dd>{firm.geography}</dd></>}
             {website && <><dt>Website</dt><dd><a href={website} target="_blank" rel="noopener noreferrer">{firm.website}</a></dd></>}
             {cov && <><dt>GPE coverage</dt><dd>

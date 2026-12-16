@@ -8,7 +8,7 @@ import FirmTags from "@/components/FirmTags";
 export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]">) {
   const id = Number((await params).id);
   const { data: f } = await db().from("firms")
-    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, hq_estimated, edited_fields, folder_path, linkedin_url, linkedin_source, email_domains, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients, notes_hidden_from_clients")
+    .select("id, name, gp_type, stage, strategy, sectors, geography, website, hq_city, hq_state, hq_country, region, hq_estimated, other_offices, edited_fields, folder_path, linkedin_url, linkedin_source, email_domains, summary_internal, summary_client_draft, summary_client, summary_draft_updated_at, hidden_from_clients, notes_hidden_from_clients")
     .eq("id", id).maybeSingle();
   if (!f) notFound();
   const { data: people } = await db().from("people")
@@ -38,7 +38,7 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
           <div className="row">
             <label className="field" style={{ flex: 2 }}><span>Name</span><input name="name" defaultValue={f.name} required /></label>
             <label className="field"><span>Type</span>
-              <select name="gp_type" defaultValue={f.gp_type ?? ""}><option value="">Unknown</option><option>PE</option><option>VC</option></select>
+              <select name="gp_type" defaultValue={f.gp_type ?? ""}><option value="">Unknown</option><option>PE</option><option>VC</option><option value="GE">GE (growth equity)</option></select>
             </label>
             <label className="field"><span>Stage</span>
               <select name="stage" defaultValue={f.stage ?? ""}>
@@ -56,6 +56,9 @@ export default async function AdminFirm({ params }: PageProps<"/admin/firms/[id]
               <select name="region" defaultValue={f.region ?? ""}><option value="">Not set</option><option>US</option><option>Europe</option><option value="RoW">Rest of world</option></select>
             </label>
           </div>
+          <label className="field"><span>Other cities with a senior partner (semicolon-separated)</span>
+            <input name="other_offices" defaultValue={(f.other_offices ?? []).join("; ")} placeholder="e.g. Austin, TX; Stockholm, Sweden" />
+          </label>
           <label className="row small" style={{ gap: ".4rem", margin: "-.25rem 0 .75rem" }}>
             <input type="checkbox" name="hq_estimated" defaultChecked={!!f.hq_estimated} /> HQ and region are an estimate (untick once confirmed)
           </label>

@@ -23,7 +23,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
       <form className="filters">
         <label className="field"><span>Search</span><input name="q" defaultValue={filters.q} placeholder="Name, strategy or location" /></label>
         <label className="field"><span>Type</span>
-          <select name="type" defaultValue={filters.type ?? ""}><option value="">All</option><option>PE</option><option>VC</option></select>
+          <select name="type" defaultValue={filters.type ?? ""}><option value="">All</option><option>PE</option><option>VC</option><option>GE</option></select>
         </label>
         <label className="field"><span>Region</span>
           <select name="region" defaultValue={filters.region ?? ""}>

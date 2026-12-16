@@ -1,14 +1,15 @@
 import { requireViewer } from "@/lib/viewer";
 import { db } from "@/lib/supabase/admin";
 import { geocode, geocodeHq } from "@/lib/geo/geocode";
+import { parseOffice } from "@/lib/format";
 import GpGlobe, { type MapPoint } from "@/components/GpGlobe";
 
-type Row = { id: number; name: string; gp_type: "PE" | "VC" | null; geography: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null };
+type Row = { id: number; name: string; gp_type: "PE" | "VC" | "GE" | null; geography: string | null; hq_city: string | null; hq_state: string | null; hq_country: string | null; other_offices: string[] | null };
 
 async function allFirms(clientView: boolean): Promise<Row[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += 1000) {
-    let q = db().from("firms").select("id, name, gp_type, geography, hq_city, hq_state, hq_country");
+    let q = db().from("firms").select("id, name, gp_type, geography, hq_city, hq_state, hq_country, other_offices");
     if (clientView) q = q.eq("hidden_from_clients", false);
     const { data, error } = await q.order("id").range(from, from + 999);
     if (error) throw error;
@@ -26,10 +27,18 @@ export default async function MapPage() {
     // The HQ Trey set (or the backfill filled) wins over the free-text location.
     const place = geocodeHq(f.hq_city, f.hq_state, f.hq_country) ?? geocode(f.geography);
     if (!place) { unplaced++; continue; }
-    const key = `${place.lat.toFixed(2)},${place.lng.toFixed(2)}`;
-    const p = points.get(key) ?? { key, lat: place.lat, lng: place.lng, label: place.label, precision: place.precision, firms: [] };
-    p.firms.push({ id: f.id, name: f.name, type: f.gp_type });
-    points.set(key, p);
+    // A pin at the HQ, plus one in each other city where a senior partner is based.
+    const others = (f.other_offices ?? []).map((o) => { const x = parseOffice(o); return geocodeHq(x.hq_city, x.hq_state, x.hq_country); });
+    const seen = new Set<string>();
+    for (const pl of [place, ...others]) {
+      if (!pl) continue;
+      const key = `${pl.lat.toFixed(2)},${pl.lng.toFixed(2)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const p = points.get(key) ?? { key, lat: pl.lat, lng: pl.lng, label: pl.label, precision: pl.precision, firms: [] };
+      p.firms.push({ id: f.id, name: f.name, type: f.gp_type });
+      points.set(key, p);
+    }
   }
   return (
     <>
