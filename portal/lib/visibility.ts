@@ -4,7 +4,7 @@
  * folder_path, interaction bodies, deals) never leave the server for a client.
  */
 export const CLIENT_FIRM_COLUMNS =
-  "id, name, gp_type, strategy, sectors, geography, website, linkedin_url, hq_city, hq_state, hq_country, region, hq_estimated, summary_client";
+  "id, name, gp_type, strategy, sectors, geography, website, linkedin_url, hq_city, hq_state, hq_country, region, hq_estimated, other_offices, summary_client";
 
 /** Columns of the firm_list view (db/migrations/007, 009). Trey chose to show all of
  *  them to clients, coverage facts included. */
@@ -57,6 +57,7 @@ export type ClientFirm = {
   hq_country: string | null;
   region: string | null;
   hq_estimated: boolean;
+  other_offices: string[] | null;
   summary_client: string | null;
 };
 
