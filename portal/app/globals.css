@@ -98,3 +98,11 @@ ul.plain li:last-child { border-bottom: 0; }
 .globe-tip { position: absolute; pointer-events: none; background: rgba(255,255,255,.96); color: var(--ink); border-radius: 8px; padding: .45rem .6rem; font-size: .82rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 260px; }
 .legend { display: flex; gap: 1rem; font-size: .85rem; color: var(--ink-2); align-items: center; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .3rem; vertical-align: -1px; }
+
+/* LinkedIn */
+.li-btn { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; font-weight: 600; color: #0a66c2; border: 1px solid #b9d3ee; background: #f1f7fd; border-radius: 6px; padding: .12rem .5rem; white-space: nowrap; }
+.li-btn:hover { background: #0a66c2; color: #fff; border-color: #0a66c2; text-decoration: none; }
+.person { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
+.person .who-line { min-width: 0; }
+.person .role { color: var(--muted); font-size: .9rem; }
+tr.muted-row td { opacity: .55; }

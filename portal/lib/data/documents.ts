@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/supabase/admin";
-import { CLIENT_HIDDEN_EXTS } from "@/lib/visibility";
+import { CLIENT_HIDDEN_EXTS, CLIENT_HIDDEN_FILE_NAME } from "@/lib/visibility";
 import { canSeeNda, canDownloadNda, type Viewer } from "@/lib/viewer";
 
 export type DocRow = {
@@ -37,6 +37,7 @@ export async function checkDocument(viewer: Viewer, id: number): Promise<DocDeci
   if (doc.is_internal_note) return { ok: false, doc, reason: "internal note" };
   if (doc.firms.hidden_from_clients) return { ok: false, doc, reason: "firm hidden" };
   if (CLIENT_HIDDEN_EXTS.includes(ext)) return { ok: false, doc, reason: "file type hidden" };
+  if (CLIENT_HIDDEN_FILE_NAME.test(doc.file_name)) return { ok: false, doc, reason: "NDA agreement" };
   if (doc.is_nda && !canSeeNda(viewer)) return { ok: false, doc, reason: "client not NDA-covered" };
   if (doc.is_nda) {
     // NDA files: PDFs open in the viewer with a watermark; downloads only if

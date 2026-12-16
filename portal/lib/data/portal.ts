@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/supabase/admin";
 import {
   CLIENT_FIRM_COLUMNS, CLIENT_FUND_COLUMNS, CLIENT_PERSON_COLUMNS, CLIENT_UPDATE_COLUMNS,
-  CLIENT_DOCUMENT_COLUMNS, CLIENT_HIDDEN_EXTS, CLIENT_HIDDEN_UPDATE_PREFIXES, RAISING_STATUSES,
+  CLIENT_DOCUMENT_COLUMNS, CLIENT_HIDDEN_EXTS, CLIENT_HIDDEN_FILE_NAME, CLIENT_HIDDEN_UPDATE_PREFIXES, RAISING_STATUSES,
   type ClientFirm, type ClientFund, type ClientDocument,
 } from "@/lib/visibility";
 import { canSeeNda, type Viewer } from "@/lib/viewer";
@@ -47,18 +47,28 @@ export async function getFirm(v: Viewer, id: number) {
   const { data: firm } = await q.maybeSingle();
   if (!firm) return null;
 
-  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS).eq("firm_id", id);
+  let docs = db().from("documents").select(CLIENT_DOCUMENT_COLUMNS + ", is_internal_note").eq("firm_id", id);
   if (v.kind === "client") {
     docs = docs.eq("is_internal_note", false).not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
   }
   const [people, funds, updates, documents] = await Promise.all([
-    db().from("people").select(CLIENT_PERSON_COLUMNS).eq("firm_id", id).not("name", "is", null).order("id"),
+    db().from("people").select(CLIENT_PERSON_COLUMNS).eq("firm_id", id).eq("hidden_from_clients", false).not("name", "is", null).order("id"),
     db().from("funds").select(CLIENT_FUND_COLUMNS).eq("firm_id", id).order("vintage", { ascending: false, nullsFirst: false }),
     clientUpdates(db().from("interactions").select(CLIENT_UPDATE_COLUMNS).eq("firm_id", id).eq("kind", "email_update"), v)
       .order("occurred_on", { ascending: false, nullsFirst: false }).limit(30),
     docs.order("modified_at", { ascending: false, nullsFirst: false }),
   ]);
-  const allDocs = (documents.data ?? []) as ClientDocument[];
+  type Doc = ClientDocument & { is_internal_note: boolean; clientHidden?: string };
+  const allDocs = ((documents.data ?? []) as unknown as Doc[])
+    .map((d) => {
+      // Admins see every file, labelled with why clients can't.
+      const ext = (d.ext || "").toLowerCase();
+      const clientHidden = d.is_internal_note ? "Internal note"
+        : CLIENT_HIDDEN_EXTS.includes(ext) ? "Saved email"
+        : CLIENT_HIDDEN_FILE_NAME.test(d.file_name) ? "NDA agreement" : undefined;
+      return { ...d, clientHidden };
+    })
+    .filter((d) => v.kind === "admin" || !d.clientHidden);
   const seeNda = canSeeNda(v);
   return {
     firm: firm as unknown as ClientFirm & { hidden_from_clients: boolean },
