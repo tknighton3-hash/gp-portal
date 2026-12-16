@@ -134,6 +134,8 @@ export function toRow(e: GraphEvent, own: Set<string>, now: string, excluded: st
   };
 }
 
+const DELETE_BATCH = 20;
+
 export async function syncCalendar(): Promise<CalendarResult> {
   const user = calendarUser();
   if (!user || !process.env.MS_CLIENT_ID) return { status: "skipped", events: 0, meetings: 0, matched: 0, error: "calendar not set up" };
@@ -170,6 +172,7 @@ export async function syncCalendar(): Promise<CalendarResult> {
     const matcher = new FirmMatcher(firms, [...own]);
     const stored = await all<Row>((a, b) =>
       db().from("calendar_meetings").select("event_id, occurred_on, organizer_domain, domains, n_external, firm_ids, synced_at").order("event_id").range(a, b));
+    const storedIds = new Set(stored.map((r) => r.event_id));
     const rows: Row[] = [];
     const drop: string[] = [];
     for (const r of stored) {
@@ -182,11 +185,12 @@ export async function syncCalendar(): Promise<CalendarResult> {
     for (const r of fresh.values()) {
       const ids = matcher.match(r);
       if (ids.length) { rows.push({ ...r, firm_ids: ids }); matched++; }
-      else drop.push(r.event_id); // may be stored from an earlier run, when it still matched
+      else if (storedIds.has(r.event_id)) drop.push(r.event_id); // stored by an earlier run, when it still matched
     }
     // Stored meetings that now match no GP, or involve a newly excluded LP, are deleted.
-    for (let i = 0; i < drop.length; i += 200) {
-      const { error } = await db().from("calendar_meetings").delete().in("event_id", drop.slice(i, i + 200));
+    // Event ids are long, so delete in small batches to keep the request URL short.
+    for (let i = 0; i < drop.length; i += DELETE_BATCH) {
+      const { error } = await db().from("calendar_meetings").delete().in("event_id", drop.slice(i, i + DELETE_BATCH));
       if (error) throw new Error(error.message);
     }
     for (let i = 0; i < rows.length; i += 500) {
@@ -214,8 +218,8 @@ export async function purgeExcludedMeetings(): Promise<number> {
   const stored = await all<{ event_id: string; domains: string[] }>((a, b) =>
     db().from("calendar_meetings").select("event_id, domains").order("event_id").range(a, b));
   const drop = stored.filter((r) => r.domains.some((d) => isExcluded(d, excluded))).map((r) => r.event_id);
-  for (let i = 0; i < drop.length; i += 200) {
-    const { error: e } = await db().from("calendar_meetings").delete().in("event_id", drop.slice(i, i + 200));
+  for (let i = 0; i < drop.length; i += DELETE_BATCH) {
+    const { error: e } = await db().from("calendar_meetings").delete().in("event_id", drop.slice(i, i + DELETE_BATCH));
     if (e) throw new Error(e.message);
   }
   return drop.length;
