@@ -90,7 +90,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
         )}
         {updates.length > 0 && (
           <section>
-            <h2>Updates</h2>
+            <h2>Update emails</h2>
             <div className="card">
               <ul className="plain">
                 {updates.map((u) => (

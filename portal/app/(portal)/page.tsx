@@ -43,7 +43,7 @@ export default async function Overview() {
         </table>
       </section>
       <section style={{ marginTop: "1.25rem" }}>
-        <h2>Recent updates <Link className="small" href="/updates">See all</Link></h2>
+        <h2>Recent GP update emails <Link className="small" href="/updates">See all</Link></h2>
         <div className="card">
           <ul className="plain">
             {updates.updates.map((u) => (

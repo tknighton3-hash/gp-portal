@@ -9,6 +9,11 @@ alter table firms add column if not exists email_domains text[];
 -- rather than stated. Saving the GP in the admin clears it.
 alter table firms add column if not exists hq_estimated boolean not null default false;
 
+-- Where a firm's LinkedIn link came from: 'notes' (a company link in GPE's notes
+-- or emails), 'web' (found through a public web search; worth checking) or 'admin'.
+alter table firms add column if not exists linkedin_source text;
+update firms set linkedin_source = 'notes' where linkedin_url is not null and linkedin_source is null;
+
 -- One row per calendar meeting with outside attendees. Only dates, domains and
 -- the matched GPs are kept: no subjects, bodies or attendee names.
 create table if not exists calendar_meetings (
