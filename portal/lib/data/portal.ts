@@ -138,16 +138,22 @@ export async function listUpdates(v: Viewer, page = 1, limit = PAGE) {
 }
 
 export async function overviewStats(v: Viewer) {
-  const firms = (type?: string) => {
+  const firms = (type?: string, region?: string) => {
     let q = db().from("firms").select("id", { count: "exact", head: true });
     if (v.kind === "client") q = q.eq("hidden_from_clients", false);
     if (type) q = q.eq("gp_type", type);
+    if (region) q = q.eq("region", region);
     return q;
   };
   let raising = db().from("funds").select("id, firms!inner(hidden_from_clients)", { count: "exact", head: true })
     .in("status", RAISING_STATUSES);
   if (v.kind === "client") raising = raising.eq("firms.hidden_from_clients", false);
-  const [all, pe, vc, r] = await Promise.all([firms(), firms("PE"), firms("VC"), raising]);
-  return { firms: all.count ?? 0, pe: pe.count ?? 0, vc: vc.count ?? 0, raising: r.count ?? 0 };
+  const [all, pe, vc, r, us, eu, row] = await Promise.all([
+    firms(), firms("PE"), firms("VC"), raising, firms(undefined, "US"), firms(undefined, "Europe"), firms(undefined, "RoW"),
+  ]);
+  // Region shares are out of the GPs whose region is known (stated or estimated).
+  const regions = { us: us.count ?? 0, europe: eu.count ?? 0, row: row.count ?? 0 };
+  const located = regions.us + regions.europe + regions.row;
+  return { firms: all.count ?? 0, pe: pe.count ?? 0, vc: vc.count ?? 0, raising: r.count ?? 0, regions, located };
 }
 
