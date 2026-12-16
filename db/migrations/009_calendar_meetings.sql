@@ -53,7 +53,7 @@ insert into calendar_exclusions (pattern, label) values
   ('galini', 'Galini (LP client)'),
   ('barrelrate.com', 'Barrel Rate (LP client)'),
   ('spheres.io', 'Spheres (LP client)'),
-  ('lcvero', 'LC Vero (LP client)')
+  ('lcvero.com', 'LC Vero (LP client)')
 on conflict do nothing;
 
 alter table calendar_meetings enable row level security;
