@@ -12,6 +12,11 @@ do $$ begin
 end $$;
 create index if not exists firms_region_idx on firms (region);
 
+-- Set by the OneDrive sync (008) when a file is deleted in OneDrive; rows are
+-- kept because the access log points at them. Added here too so this file
+-- works before or after 008.
+alter table documents add column if not exists removed_at timestamptz;
+
 -- One row per GP for the portal's list and filters. has_folder, has_notes and
 -- last_meeting come from documents and interactions, so they stay current as
 -- the OneDrive sync adds files; nothing has to be stored for them.
@@ -23,7 +28,7 @@ select f.id, f.name, f.gp_type, f.is_pre_firm, f.stage, f.strategy, f.sectors, f
        f.website, f.linkedin_url, f.hidden_from_clients,
        f.hq_city, f.hq_state, f.hq_country, f.region,
        f.folder_path is not null as has_folder,
-       exists (select 1 from documents d where d.firm_id = f.id and d.is_internal_note) as has_notes,
+       exists (select 1 from documents d where d.firm_id = f.id and d.is_internal_note and d.removed_at is null) as has_notes,
        (select max(i.occurred_on) from interactions i
          where i.firm_id = f.id and i.kind = 'meeting' and i.occurred_on <= current_date) as last_meeting
 from firms f;

@@ -13,6 +13,7 @@ export type DocRow = {
   modified_at: string | null;
   is_nda: boolean;
   is_internal_note: boolean;
+  removed_at: string | null;
   firms: { id: number; name: string; hidden_from_clients: boolean };
 };
 
@@ -24,11 +25,12 @@ export type DocDecision =
 export async function checkDocument(viewer: Viewer, id: number): Promise<DocDecision> {
   const { data } = await db()
     .from("documents")
-    .select("id, firm_id, path, file_name, ext, size_bytes, modified_at, is_nda, is_internal_note, firms!inner(id, name, hidden_from_clients)")
+    .select("id, firm_id, path, file_name, ext, size_bytes, modified_at, is_nda, is_internal_note, removed_at, firms!inner(id, name, hidden_from_clients)")
     .eq("id", id)
     .maybeSingle();
   const doc = data as unknown as DocRow | null;
   if (!doc) return { ok: false, doc: null, reason: "not found" };
+  if (doc.removed_at) return { ok: false, doc, reason: "deleted in OneDrive" };
   const ext = (doc.ext || "").toLowerCase();
   const isPdf = ext === "pdf";
   if (viewer.kind === "admin") {
