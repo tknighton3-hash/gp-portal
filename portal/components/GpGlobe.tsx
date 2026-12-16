@@ -61,11 +61,15 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
   }, [mode, rotation, zoom, pan]);
 
   // Zoom with the mouse wheel or trackpad, and the + / − buttons.
-  const zoomBy = (f: number) => {
+  // `at` is the point (in map units) to keep still on the flat map, e.g. the cursor.
+  const modeRef = useRef(mode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  const zoomBy = (f: number, at?: [number, number]) => {
     setSpinning(false);
     setZoom((z) => {
       const nz = Math.max(1, Math.min(40, z * f));
-      setPan(([x, y]) => (nz === 1 ? [0, 0] : [x * (nz / z), y * (nz / z)]));
+      const [cx, cy] = at && modeRef.current === "flat" ? [at[0] - W / 2, at[1] - H / 2] : [0, 0];
+      setPan(([x, y]) => (nz === 1 ? [0, 0] : [cx - (cx - x) * (nz / z), cy - (cy - y) * (nz / z)]));
       return nz;
     });
   };
@@ -74,7 +78,8 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      zoomBy(Math.exp(-e.deltaY * 0.0015));
+      const r = el.getBoundingClientRect();
+      zoomBy(Math.exp(-e.deltaY * 0.0015), [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -110,8 +115,8 @@ export default function GpGlobe({ points, unplaced }: { points: MapPoint[]; unpl
     <div className="stack">
       <div className="row">
         <div className="row">
-          <button className={`btn small${mode === "globe" ? " primary" : ""}`} onClick={() => { setMode("globe"); setPan([0, 0]); }}>Globe</button>
-          <button className={`btn small${mode === "flat" ? " primary" : ""}`} onClick={() => { setMode("flat"); setPan([0, 0]); }}>Flat map</button>
+          <button className={`btn small${mode === "globe" ? " primary" : ""}`} onClick={() => { setMode("globe"); setPan([0, 0]); setZoom(1); }}>Globe</button>
+          <button className={`btn small${mode === "flat" ? " primary" : ""}`} onClick={() => { setMode("flat"); setPan([0, 0]); setZoom(1); }}>Flat map</button>
         </div>
         <div className="row">
           {(["all", "PE", "VC"] as const).map((t) => (
