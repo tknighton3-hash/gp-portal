@@ -7,6 +7,7 @@ import { audit } from "@/lib/audit";
 import { runSync } from "@/lib/sync/run";
 import { purgeExcludedMeetings, syncCalendar } from "@/lib/calendar/sync";
 import { db } from "@/lib/supabase/admin";
+import { estimateMissingHq } from "@/lib/sync/hq";
 
 /** Starts a sync now. It runs after the page responds; refresh to see it. */
 export async function syncNowAction() {
@@ -29,6 +30,24 @@ export async function addExclusionAction(form: FormData) {
   if (error) throw new Error(error.message);
   const removed = await purgeExcludedMeetings();
   await audit(admin, "admin_change", { detail: `excluded calendar meetings with ${raw}${label ? ` (${label})` : ""}; removed ${removed} stored` });
+  revalidatePath("/admin/sync");
+}
+
+/** One-off AI pass: estimates HQ and region for GPs with a folder but no region. Runs after the page responds. */
+export async function estimateHqAction() {
+  const admin = await requireAdmin();
+  await audit(admin, "admin_change", { detail: "started estimating missing HQs with AI" });
+  after(async () => {
+    try {
+      const r = await estimateMissingHq();
+      await audit(admin, "admin_change", {
+        detail: `estimated HQs with AI: ${r.placed} placed of ${r.tried} tried, ${r.left} left, ${r.errors} errors, USD ${r.costUsd}`,
+      });
+    } catch (e) {
+      await audit(admin, "admin_change", { detail: `HQ estimate failed: ${e instanceof Error ? e.message : String(e)}` });
+    }
+    revalidatePath("/admin/sync");
+  });
   revalidatePath("/admin/sync");
 }
 

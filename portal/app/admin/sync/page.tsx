@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/supabase/admin";
-import { addExclusionAction, removeExclusionAction, syncNowAction } from "./actions";
+import { addExclusionAction, estimateHqAction, removeExclusionAction, syncNowAction } from "./actions";
 
 // The "Sync now" button runs the sync after responding, within this limit.
 export const maxDuration = 800;
@@ -15,13 +15,16 @@ const when = (s: string | null) =>
   s ? new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }) : "";
 
 export default async function AdminSync() {
-  const [runs, queue, state, cal, excl] = await Promise.all([
+  const [runs, queue, state, cal, excl, hq] = await Promise.all([
     db().from("sync_runs").select("*").order("started_at", { ascending: false }).limit(30),
     db().from("sync_queue").select("firm_id, reason, queued_at, attempts, last_error, firms(name)").order("queued_at").limit(100),
     db().from("sync_state").select("bootstrapped_at, lock_until").eq("id", 1).maybeSingle(),
     db().from("calendar_state").select("backfilled_at, last_run_at, last_error, events_seen").eq("id", 1).maybeSingle(),
     db().from("calendar_exclusions").select("pattern, label").order("pattern"),
+    db().from("firms").select("id", { count: "exact", head: true })
+      .is("region", null).eq("hq_estimated", false).not("folder_path", "is", null),
   ]);
+  const hqLeft = hq.count ?? 0;
   const running = state.data?.lock_until && new Date(state.data.lock_until) > new Date();
   return (
     <>
@@ -46,6 +49,17 @@ export default async function AdminSync() {
           : cal.data.last_error ? <span style={{ color: "var(--danger)" }}>{cal.data.last_error} (last tried {when(cal.data.last_run_at)})</span>
           : <span className="muted">last read {when(cal.data.last_run_at)}, {cal.data.events_seen ?? 0} events. Meetings are matched to GPs by attendee email domain (website, or the email domains on the GP&apos;s edit page).</span>}
       </p>
+
+      <h2>Estimate missing HQs</h2>
+      <p className="muted small">
+        Reads the notes, saved emails and file names of each GP that has a folder but no region yet, and fills in
+        HQ city, country and region, marked as estimates (about 3 cents a GP on the Anthropic key). Fields you
+        edited are never changed, and each GP is tried once. The result appears in the{" "}
+        <Link href="/admin/log">access log</Link> when it finishes. {hqLeft.toLocaleString()} GP{hqLeft === 1 ? "" : "s"} left to try.
+      </p>
+      <form action={estimateHqAction} style={{ margin: "0.5rem 0 1rem" }}>
+        <button className="btn" disabled={!hqLeft}>Estimate HQs</button>
+      </form>
 
       <h2>Calendar: LPs and clients to leave out</h2>
       <p className="muted small">
