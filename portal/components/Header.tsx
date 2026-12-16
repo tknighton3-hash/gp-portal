@@ -11,7 +11,6 @@ export default function Header({ viewer }: { viewer: Viewer }) {
         <nav className="nav">
           <Link href="/">Overview</Link>
           <Link href="/firms">GPs</Link>
-          <Link href="/funds">Raising now</Link>
           <Link href="/updates">Updates</Link>
           <Link href="/map">Map</Link>
           {viewer.kind === "admin" && <Link href="/admin" style={{ color: "var(--accent)" }}>Admin</Link>}
