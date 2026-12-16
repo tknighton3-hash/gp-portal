@@ -31,8 +31,7 @@ export async function checkDocument(viewer: Viewer, id: number): Promise<DocDeci
     .maybeSingle();
   const doc = data as unknown as DocRow | null;
   if (!doc) return { ok: false, doc: null, reason: "not found" };
-  // Deleted from OneDrive: the row stays for the access log, but nobody can open it.
-  if (doc.removed_at) return { ok: false, doc, reason: "removed from OneDrive" };
+  if (doc.removed_at) return { ok: false, doc, reason: "deleted in OneDrive" };
   const ext = (doc.ext || "").toLowerCase();
   const isPdf = ext === "pdf";
   if (viewer.kind === "admin") {

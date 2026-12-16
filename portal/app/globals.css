@@ -106,3 +106,6 @@ ul.plain li:last-child { border-bottom: 0; }
 .person .who-line { min-width: 0; }
 .person .role { color: var(--muted); font-size: .9rem; }
 tr.muted-row td { opacity: .55; }
+.yes { color: var(--vc); font-weight: 600; }
+main.page { max-width: 1320px; }
+.topbar-inner { max-width: 1320px; }

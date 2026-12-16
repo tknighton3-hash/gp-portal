@@ -1,14 +1,21 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/viewer";
 import { listFirms } from "@/lib/data/portal";
+import { date } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
+import LinkedInLink from "@/components/LinkedInLink";
 import Pager from "@/components/Pager";
+
+const yesNo = (b: boolean) => (b ? <span className="yes">Yes</span> : <span className="muted">No</span>);
 
 export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
   const v = await requireViewer();
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  const filters = { q: one("q"), type: one("type"), stage: one("stage") };
+  const filters = {
+    q: one("q"), type: one("type"), stage: one("stage"), region: one("region"),
+    folder: one("folder"), notes: one("notes"), sort: one("sort"),
+  };
   const { firms, total, page, pageSize } = await listFirms(v, { ...filters, page: Number(one("page")) || 1 });
   return (
     <>
@@ -23,19 +30,49 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
             <option value="">All</option><option value="pre-firm">Pre-firm</option><option value="emerging">Emerging</option><option value="established">Established</option>
           </select>
         </label>
+        <label className="field"><span>Region</span>
+          <select name="region" defaultValue={filters.region ?? ""}>
+            <option value="">All</option><option>US</option><option>Europe</option><option value="RoW">Rest of world</option><option value="none">Not set</option>
+          </select>
+        </label>
+        <label className="field"><span>GPE folder</span>
+          <select name="folder" defaultValue={filters.folder ?? ""}><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></select>
+        </label>
+        <label className="field"><span>Meeting notes</span>
+          <select name="notes" defaultValue={filters.notes ?? ""}><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></select>
+        </label>
+        <label className="field"><span>Sort by</span>
+          <select name="sort" defaultValue={filters.sort ?? ""}><option value="">Name</option><option value="meeting">Last GPE meeting</option></select>
+        </label>
         <button className="btn primary">Filter</button>
         <span className="muted small">{total.toLocaleString()} GPs</span>
       </form>
       <table className="list">
-        <thead><tr><th>GP</th><th>Strategy</th><th>Location</th></tr></thead>
+        <thead>
+          <tr>
+            <th>GP</th><th>Strategy</th><th>HQ</th><th>Region</th>
+            <th title="GPE has a OneDrive folder for this GP">Folder</th>
+            <th title="GPE has Word meeting notes on this GP">Notes</th>
+            <th>Last GPE meeting</th><th>LinkedIn</th>
+          </tr>
+        </thead>
         <tbody>
-          {firms.map((f) => (
-            <tr key={f.id}>
-              <td style={{ minWidth: 200 }}><Link href={`/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} stage={f.stage} hidden={v.kind === "admin" && f.hidden_from_clients} /></div></td>
-              <td className="small">{f.strategy || <span className="muted">—</span>}</td>
-              <td className="small">{f.geography || <span className="muted">—</span>}</td>
-            </tr>
-          ))}
+          {firms.map((f) => {
+            const hq = [f.hq_city, f.hq_state, f.hq_country && f.hq_country !== "United States" ? f.hq_country : f.hq_city ? null : f.hq_country]
+              .filter(Boolean).join(", ");
+            return (
+              <tr key={f.id}>
+                <td style={{ minWidth: 180 }}><Link href={`/firms/${f.id}`}><strong>{f.name}</strong></Link><div><FirmTags gpType={f.gp_type} stage={f.stage} hidden={v.kind === "admin" && f.hidden_from_clients} /></div></td>
+                <td className="small">{f.strategy || <span className="muted">—</span>}</td>
+                <td className="small" title={f.geography ?? undefined}>{hq || <span className="muted">—</span>}</td>
+                <td className="small">{f.region || <span className="muted">—</span>}</td>
+                <td className="small">{yesNo(f.has_folder)}</td>
+                <td className="small">{yesNo(f.has_notes)}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.last_meeting) || <span className="muted">—</span>}</td>
+                <td><LinkedInLink href={f.linkedin_url} label="Page" /></td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       <Pager page={page} total={total} pageSize={pageSize} params={filters} />
