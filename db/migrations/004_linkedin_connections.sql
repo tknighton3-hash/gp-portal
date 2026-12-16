@@ -21,7 +21,7 @@ create table if not exists linkedin_connections (
   connected_on  date,
   person_id     bigint references people(id) on delete set null,
   firm_id       bigint references firms(id) on delete set null,
-  match_method  text,     -- 'url' | 'name_company' | 'company' | 'new_firm' | null (not a GP)
+  match_method  text,     -- 'url' | 'name_company' | 'company' | 'company_fuzzy' | 'new_firm' | null (not a GP)
   gp_class      text,     -- 'PE' | 'VC' | 'other_gp' | 'not_gp' | null (not classified)
   imported_at   timestamptz not null default now()
 );

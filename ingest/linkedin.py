@@ -8,7 +8,8 @@ Each connection is matched to the CRM in this order:
   1. profile URL equals a person's LinkedIn URL         -> match_method 'url'
   2. full name equals a person at a firm whose name
      matches the connection's company                    -> 'name_company'
-  3. company matches a folder firm (person not on file)  -> 'company'
+  3. company matches a folder firm (person not on file)  -> 'company', or
+     'company_fuzzy' when only the core name matches ('Acanthus Capital' ~ 'Acanthus')
   4. otherwise, if the company/title looks like a GP,
      a LinkedIn-only firm and person are created         -> 'new_firm'
 Step 4 asks Claude to classify company + title only (no names, URLs or emails),
@@ -141,26 +142,32 @@ class Index:
     def firms_for_company(self, company):
         k = name_key(company)
         if not k:
-            return []
+            return [], None
         hits = self.by_name.get(k)
         if hits:
-            return hits
+            return hits, "company"
+        # Looser: same core name, and one side is the bare name ('Acanthus' vs
+        # 'Acanthus Capital'). 'Level Ventures' vs 'Level Capital Partners' is not matched.
         c = core_key(company)
-        hits = self.by_core.get(c, []) if len(c) >= 4 else []
-        return hits if len(set(hits)) == 1 else []  # ambiguous core: no match
+        hits = set(self.by_core.get(c, [])) if len(c) >= 4 else set()
+        if len(hits) == 1:
+            fid = next(iter(hits))
+            if k == c or any(name_key(v) == core_key(v) for v in name_variants(self.firms[fid])):
+                return [fid], "company_fuzzy"
+        return [], None
 
     def match(self, conn):
         p = self.by_url.get(conn["profile_url"])
         if p:
             return "url", p["firm_id"], p["id"]
-        firm_ids = self.firms_for_company(conn["company"])
+        firm_ids, how = self.firms_for_company(conn["company"])
         pk = person_key(f"{conn['first_name']} {conn['last_name']}")
         for fid in firm_ids:
             p = self.by_firm_person.get((fid, pk)) if pk else None
             if p:
                 return "name_company", fid, p["id"]
         if firm_ids:
-            return "company", firm_ids[0], None
+            return how, firm_ids[0], None
         return None, None, None
 
 
@@ -236,6 +243,7 @@ def main():
     ap.add_argument("--report", help="write a CSV of every connection and how it matched")
     ap.add_argument("--no-ai", action="store_true", help="skip Claude; unmatched connections are not added")
     ap.add_argument("--cache", default="linkedin_classify_cache.json")
+    ap.add_argument("--follows", help="Company Follows.csv from the same export: a followed company counts as GP-like")
     args = ap.parse_args()
 
     from supabase import create_client
@@ -265,8 +273,12 @@ def main():
             {**c, "company": c["company"] or "", "first_name": c["first_name"] or "", "last_name": c["last_name"] or ""})
         c["gp_class"] = None
 
+    followed = set()
+    if args.follows:
+        with open(args.follows, encoding="utf-8-sig", newline="") as f:
+            followed = {name_key(r.get("Organization")) for r in csv.DictReader(f)} - {""}
     unmatched = [c for c in conns if not c["match_method"] and c["company"]
-                 and looks_gp_like(c["company"], c["position"])]
+                 and (looks_gp_like(c["company"], c["position"]) or name_key(c["company"]) in followed)]
     labels = classify([(c["company"], c["position"] or "") for c in unmatched], args.cache, not args.no_ai)
     for c in unmatched:
         c["gp_class"] = labels.get((c["company"], c["position"] or ""))
