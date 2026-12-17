@@ -20,6 +20,11 @@ export default async function Overview() {
     <>
       <h1>Overview</h1>
       <p className="muted">Private equity, venture and growth equity GPs we track, with our most recent meetings and updates.</p>
+      <p className="muted small">
+        {v.kind === "admin"
+          ? <>The GP list comes from two places only: {stats.onedrive.toLocaleString()} GPs with a OneDrive folder, and {stats.linkedinOnly.toLocaleString()} LinkedIn connections with no OneDrive materials (hidden from clients). No GPs are added from Outlook: the calendar only confirms meeting dates, and mail is not read. The list grows as more GP emails from trey@GPEadvisory.com are filed into OneDrive, and as Trey meets new managers and creates OneDrive folders with the materials they share and his notes.</>
+          : <>All {stats.onedrive.toLocaleString()} GPs listed have research materials in our OneDrive. The list grows as we meet new managers and file the materials they share, our notes and their update emails there.</>}
+      </p>
       <div className="grid stats" style={{ marginTop: "1rem" }}>
         <div className="card stat"><div className="n">{stats.firms.toLocaleString()}</div><div className="l">GPs tracked</div></div>
         <div className="card stat"><div className="n">{stats.pe.toLocaleString()}</div><div className="l">Private equity</div></div>
