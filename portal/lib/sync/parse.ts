@@ -18,6 +18,9 @@ const MEETING_WORDS = /\b(zoom|call|meeting|met|coffee|lunch|dinner|teams|breakf
 // material: "NDA", "Dataroom (NDA)", "NDA-Clyde", "Project Vulcan (NDA)".
 const NDA_FOLDER_RE = /(^|[^a-z0-9])nda([^a-z0-9]|$)/i;
 
+// A folder below the GP folder that holds Trey's notes: "2026 Notes", "2022 - 2023 Notes".
+const NOTES_FOLDER_RE = /(^|[^a-z])notes?([^a-z]|$)/i;
+
 export function skipFile(name: string): boolean {
   return SKIP_FILES.has(name.toLowerCase()) || name.startsWith("~$") || name.startsWith(".");
 }
@@ -44,8 +47,9 @@ export function fileFacts(relPath: string): FileFacts | null {
   const isNda = sub.some((p) => NDA_FOLDER_RE.test(p));
   const dot = name.lastIndexOf(".");
   const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
-  // Trey's own note: a Word file at the top of the GP folder, outside NDA.
-  const isInternalNote = ext === "docx" && sub.length === 0 && !isNda;
+  // Trey's own note: a Word file at the top of the GP folder, or in a notes folder
+  // such as "2026 Notes" or "2024 and 2025 Notes" (Bloom), outside NDA.
+  const isInternalNote = ext === "docx" && !isNda && (sub.length === 0 || sub.every((p) => NOTES_FOLDER_RE.test(p)));
   return { firmPath: parts.slice(0, 2).join("/"), gpType, ext, isNda, isInternalNote };
 }
 
