@@ -30,6 +30,7 @@ LINKEDIN_RE = re.compile(r"https?://(?:[a-z]{2,3}\.)?linkedin\.com/in/[A-Za-z0-9
 # Lines that start a meeting entry: '8-13-24 Zoom with Matt Morris', '11/10/26 Meeting in Munich'
 MEETING_RE = re.compile(r"^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\s+(.{3,200})$")
 NDA_FOLDER_RE = re.compile(r"(^|[^a-z0-9])nda([^a-z0-9]|$)", re.I)
+NOTES_FOLDER_RE = re.compile(r"(^|[^a-z])notes?([^a-z]|$)", re.I)
 MEETING_WORDS = re.compile(r"\b(zoom|call|meeting|met|coffee|lunch|dinner|teams|breakfast|drinks|chat|visit)\b", re.I)
 
 SCHEMA = """
@@ -144,8 +145,10 @@ def main(root, out):
                         db.execute("insert into errors values (?,?)", (rel, str(e)))
                         continue
                     mtime = dt.datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds")
-                    # Trey's own note: a Word file at the top of the GP folder, outside NDA.
-                    internal = int(ext == "docx" and depth == 0 and not is_nda)
+                    # Trey's own note: a Word file at the top of the GP folder, or in a notes
+                    # folder such as "2026 Notes", outside NDA. Same rule as parse.ts.
+                    in_notes = depth > 0 and all(NOTES_FOLDER_RE.search(p) for p in parts)
+                    internal = int(ext == "docx" and (depth == 0 or in_notes) and not is_nda)
                     db.execute(
                         "insert into documents (firm_id, path, file_name, ext, size_bytes, modified_at, is_nda, is_internal_note)"
                         " values (?,?,?,?,?,?,?,?)",
