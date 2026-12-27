@@ -37,7 +37,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
           <select name="notes" defaultValue={filters.notes ?? ""}><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></select>
         </label>
         <label className="field"><span>Sort by</span>
-          <select name="sort" defaultValue={filters.sort ?? ""}><option value="">Name</option><option value="meeting">Last GPE meeting</option></select>
+          <select name="sort" defaultValue={filters.sort ?? ""}><option value="">Notes last saved</option><option value="meeting">Last GPE meeting</option><option value="name">Name</option></select>
         </label>
         <button className="btn primary">Filter</button>
         <span className="muted small">{total.toLocaleString()} GPs</span>

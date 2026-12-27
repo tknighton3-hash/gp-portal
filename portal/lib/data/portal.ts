@@ -30,41 +30,74 @@ export type FirmFilters = {
   q?: string; type?: string; region?: string; folder?: string; notes?: string; sort?: string; page?: number;
 };
 
-/** Adds when each GP's Word meeting notes were last saved in OneDrive. Notes are often
- *  cleaned up days or weeks after the meeting, so this differs from the meeting date.
- *  Clients don't get a date for a GP whose notes Trey hid from them. */
-async function withNotesSaved(v: Viewer, rows: FirmListRow[]): Promise<(FirmListRow & { notes_saved_at: string | null })[]> {
-  if (!rows.length) return [];
-  const { data: notes, error: notesError } = await db().from("documents")
-    .select("firm_id, modified_at, firms!inner(notes_hidden_from_clients)")
-    .in("firm_id", rows.map((r) => r.id)).eq("is_internal_note", true).is("removed_at", null).not("modified_at", "is", null);
-  if (notesError) throw notesError;
+/** When each GP's Word meeting notes were last saved in OneDrive, for the given GPs
+ *  (or every GP). Notes are often cleaned up days or weeks after the meeting, so this
+ *  differs from the meeting date. Clients don't get a date for a GP whose notes Trey hid. */
+async function notesSavedAt(v: Viewer, firmIds?: number[]): Promise<Map<number, string>> {
   const saved = new Map<number, string>();
-  for (const n of (notes ?? []) as unknown as { firm_id: number; modified_at: string; firms: { notes_hidden_from_clients: boolean } }[]) {
-    if (v.kind === "client" && n.firms.notes_hidden_from_clients) continue;
-    const prev = saved.get(n.firm_id);
-    if (!prev || n.modified_at > prev) saved.set(n.firm_id, n.modified_at);
+  if (firmIds && !firmIds.length) return saved;
+  for (let from = 0; ; from += 1000) {
+    let q = db().from("documents")
+      .select("firm_id, modified_at, firms!inner(notes_hidden_from_clients)")
+      .eq("is_internal_note", true).is("removed_at", null).not("modified_at", "is", null);
+    if (firmIds) q = q.in("firm_id", firmIds);
+    const { data, error } = await q.order("id").range(from, from + 999);
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as { firm_id: number; modified_at: string; firms: { notes_hidden_from_clients: boolean } }[];
+    for (const n of rows) {
+      if (v.kind === "client" && n.firms.notes_hidden_from_clients) continue;
+      const prev = saved.get(n.firm_id);
+      if (!prev || n.modified_at > prev) saved.set(n.firm_id, n.modified_at);
+    }
+    if (rows.length < 1000) return saved;
   }
+}
+
+type FirmRowWithNotes = FirmListRow & { notes_saved_at: string | null };
+
+async function withNotesSaved(v: Viewer, rows: FirmListRow[]): Promise<FirmRowWithNotes[]> {
+  const saved = await notesSavedAt(v, rows.map((r) => r.id));
   return rows.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
 }
 
+/** The GPs list. Sorted by when notes were last saved unless sort is "meeting" or "name". */
 export async function listFirms(v: Viewer, f: FirmFilters) {
   const page = Math.max(1, f.page || 1);
-  let q = db().from("firm_list").select(FIRM_LIST_COLUMNS, { count: "exact" });
-  if (v.kind === "client") q = q.eq("hidden_from_clients", false);
-  if (f.type === "PE" || f.type === "VC" || f.type === "GE") q = q.eq("gp_type", f.type);
-  if (f.region === "US" || f.region === "Europe" || f.region === "RoW") q = q.eq("region", f.region);
-  if (f.region === "none") q = q.is("region", null);
-  if (f.folder === "yes" || f.folder === "no") q = q.eq("has_folder", f.folder === "yes");
-  if (f.notes === "yes" || f.notes === "no") q = q.eq("has_notes", f.notes === "yes");
-  const term = f.q ? escapeLike(f.q) : "";
-  if (term) q = q.or(`name.ilike.%${term}%,strategy.ilike.%${term}%,geography.ilike.%${term}%,hq_city.ilike.%${term}%,hq_country.ilike.%${term}%`);
-  q = f.sort === "meeting"
-    ? q.order("last_meeting", { ascending: false, nullsFirst: false }).order("name")
-    : q.order("name");
-  const { data, count, error } = await q.range((page - 1) * PAGE, page * PAGE - 1);
-  if (error) throw error;
-  return { firms: await withNotesSaved(v, (data ?? []) as unknown as FirmListRow[]), total: count ?? 0, page, pageSize: PAGE };
+  const filtered = () => {
+    let q = db().from("firm_list").select(FIRM_LIST_COLUMNS, { count: "exact" });
+    if (v.kind === "client") q = q.eq("hidden_from_clients", false);
+    if (f.type === "PE" || f.type === "VC" || f.type === "GE") q = q.eq("gp_type", f.type);
+    if (f.region === "US" || f.region === "Europe" || f.region === "RoW") q = q.eq("region", f.region);
+    if (f.region === "none") q = q.is("region", null);
+    if (f.folder === "yes" || f.folder === "no") q = q.eq("has_folder", f.folder === "yes");
+    if (f.notes === "yes" || f.notes === "no") q = q.eq("has_notes", f.notes === "yes");
+    const term = f.q ? escapeLike(f.q) : "";
+    if (term) q = q.or(`name.ilike.%${term}%,strategy.ilike.%${term}%,geography.ilike.%${term}%,hq_city.ilike.%${term}%,hq_country.ilike.%${term}%`);
+    return q;
+  };
+
+  if (f.sort === "meeting" || f.sort === "name") {
+    const q = f.sort === "meeting"
+      ? filtered().order("last_meeting", { ascending: false, nullsFirst: false }).order("name")
+      : filtered().order("name");
+    const { data, count, error } = await q.range((page - 1) * PAGE, page * PAGE - 1);
+    if (error) throw error;
+    return { firms: await withNotesSaved(v, (data ?? []) as unknown as FirmListRow[]), total: count ?? 0, page, pageSize: PAGE };
+  }
+
+  // Notes last saved isn't a column in the database, so sort the (about 1,400) filtered
+  // GPs here: most recently saved notes first, then GPs with no notes, by name.
+  const all: FirmListRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await filtered().order("name").order("id").range(from, from + 999);
+    if (error) throw error;
+    all.push(...((data ?? []) as unknown as FirmListRow[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  const saved = await notesSavedAt(v);
+  const rows: FirmRowWithNotes[] = all.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
+  rows.sort((a, b) => (b.notes_saved_at ?? "").localeCompare(a.notes_saved_at ?? ""));
+  return { firms: rows.slice((page - 1) * PAGE, page * PAGE), total: rows.length, page, pageSize: PAGE };
 }
 
 /** GPs GPE met most recently (Word-note meeting lines and the Outlook calendar). */
