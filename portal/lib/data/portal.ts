@@ -30,6 +30,24 @@ export type FirmFilters = {
   q?: string; type?: string; region?: string; folder?: string; notes?: string; sort?: string; page?: number;
 };
 
+/** Adds when each GP's Word meeting notes were last saved in OneDrive. Notes are often
+ *  cleaned up days or weeks after the meeting, so this differs from the meeting date.
+ *  Clients don't get a date for a GP whose notes Trey hid from them. */
+async function withNotesSaved(v: Viewer, rows: FirmListRow[]): Promise<(FirmListRow & { notes_saved_at: string | null })[]> {
+  if (!rows.length) return [];
+  const { data: notes, error: notesError } = await db().from("documents")
+    .select("firm_id, modified_at, firms!inner(notes_hidden_from_clients)")
+    .in("firm_id", rows.map((r) => r.id)).eq("is_internal_note", true).is("removed_at", null).not("modified_at", "is", null);
+  if (notesError) throw notesError;
+  const saved = new Map<number, string>();
+  for (const n of (notes ?? []) as unknown as { firm_id: number; modified_at: string; firms: { notes_hidden_from_clients: boolean } }[]) {
+    if (v.kind === "client" && n.firms.notes_hidden_from_clients) continue;
+    const prev = saved.get(n.firm_id);
+    if (!prev || n.modified_at > prev) saved.set(n.firm_id, n.modified_at);
+  }
+  return rows.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
+}
+
 export async function listFirms(v: Viewer, f: FirmFilters) {
   const page = Math.max(1, f.page || 1);
   let q = db().from("firm_list").select(FIRM_LIST_COLUMNS, { count: "exact" });
@@ -46,7 +64,7 @@ export async function listFirms(v: Viewer, f: FirmFilters) {
     : q.order("name");
   const { data, count, error } = await q.range((page - 1) * PAGE, page * PAGE - 1);
   if (error) throw error;
-  return { firms: (data ?? []) as unknown as FirmListRow[], total: count ?? 0, page, pageSize: PAGE };
+  return { firms: await withNotesSaved(v, (data ?? []) as unknown as FirmListRow[]), total: count ?? 0, page, pageSize: PAGE };
 }
 
 /** GPs GPE met most recently (Word-note meeting lines and the Outlook calendar). */
@@ -55,23 +73,7 @@ export async function recentMeetings(v: Viewer, limit = 15) {
   if (v.kind === "client") q = q.eq("hidden_from_clients", false);
   const { data, error } = await q.order("last_meeting", { ascending: false }).order("name").limit(limit);
   if (error) throw error;
-  const rows = (data ?? []) as unknown as FirmListRow[];
-  if (!rows.length) return [];
-
-  // When each GP's Word meeting notes were last saved in OneDrive. Notes are often
-  // cleaned up days or weeks after the meeting, so this differs from the meeting date.
-  // Clients don't get a date for a GP whose notes Trey hid from them.
-  const { data: notes, error: notesError } = await db().from("documents")
-    .select("firm_id, modified_at, firms!inner(notes_hidden_from_clients)")
-    .in("firm_id", rows.map((r) => r.id)).eq("is_internal_note", true).is("removed_at", null).not("modified_at", "is", null);
-  if (notesError) throw notesError;
-  const saved = new Map<number, string>();
-  for (const n of (notes ?? []) as unknown as { firm_id: number; modified_at: string; firms: { notes_hidden_from_clients: boolean } }[]) {
-    if (v.kind === "client" && n.firms.notes_hidden_from_clients) continue;
-    const prev = saved.get(n.firm_id);
-    if (!prev || n.modified_at > prev) saved.set(n.firm_id, n.modified_at);
-  }
-  return rows.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
+  return withNotesSaved(v, (data ?? []) as unknown as FirmListRow[]);
 }
 
 /** Coverage facts for one GP, from the firm_list view. */

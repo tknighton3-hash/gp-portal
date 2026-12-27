@@ -17,6 +17,12 @@ export function date(d: string | null): string {
   return dt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
+/** A timestamp as a date in Trey's time zone (Eastern), so a late-evening save isn't shown as the next day. */
+export function easternDate(t: string | null): string {
+  if (!t) return "";
+  return new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" });
+}
+
 export function titleCase(s: string | null): string {
   if (!s) return "";
   return s.charAt(0).toUpperCase() + s.slice(1);
