@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/viewer";
 import { listFirms } from "@/lib/data/portal";
-import { date, hqText } from "@/lib/format";
+import { date, easternDate, hqText } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
 import LinkedInLink from "@/components/LinkedInLink";
 import Pager from "@/components/Pager";
@@ -37,7 +37,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
           <select name="notes" defaultValue={filters.notes ?? ""}><option value="">Any</option><option value="yes">Yes</option><option value="no">No</option></select>
         </label>
         <label className="field"><span>Sort by</span>
-          <select name="sort" defaultValue={filters.sort ?? ""}><option value="">Name</option><option value="meeting">Last GPE meeting</option></select>
+          <select name="sort" defaultValue={filters.sort ?? ""}><option value="">Notes last saved</option><option value="meeting">Last GPE meeting</option><option value="name">Name</option></select>
         </label>
         <button className="btn primary">Filter</button>
         <span className="muted small">{total.toLocaleString()} GPs</span>
@@ -48,7 +48,9 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
             <th>GP</th><th>Strategy</th><th>HQ</th><th>Region</th>
             <th title="GPE has a OneDrive folder for this GP">Folder</th>
             <th title="GPE has Word meeting notes on this GP">Notes</th>
-            <th>Last GPE meeting</th><th>LinkedIn</th>
+            <th>Last GPE meeting</th>
+            <th title="When the GP\u2019s Word meeting notes were last saved in OneDrive">Notes last saved</th>
+            <th>LinkedIn</th>
           </tr>
         </thead>
         <tbody>
@@ -63,6 +65,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
                 <td className="small">{yesNo(f.has_folder)}</td>
                 <td className="small">{yesNo(f.has_notes)}</td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.last_meeting) || <span className="muted">—</span>}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{easternDate(f.notes_saved_at) || <span className="muted">—</span>}</td>
                 <td><LinkedInLink href={f.linkedin_url} label="Page" /></td>
               </tr>
             );

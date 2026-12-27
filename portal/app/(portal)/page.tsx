@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireViewer } from "@/lib/viewer";
 import { overviewStats, listUpdates, recentMeetings } from "@/lib/data/portal";
-import { date, hqText } from "@/lib/format";
+import { date, easternDate, hqText } from "@/lib/format";
 import FirmTags from "@/components/FirmTags";
 
 /** Where the last-meeting date came from: the Outlook calendar, a dated line in the Word notes, or both. */
@@ -10,9 +10,6 @@ function source(f: { last_meeting: string | null; last_note_meeting: string | nu
   const note = f.last_note_meeting === f.last_meeting;
   return cal && note ? "Calendar and notes" : cal ? "Calendar" : "Notes";
 }
-
-/** A timestamp as a date in Trey's time zone (Eastern), so a late-evening save isn't shown as the next day. */
-const savedOn = (t: string) => new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/New_York" });
 
 const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
 
@@ -58,7 +55,7 @@ export default async function Overview() {
                 <td className="small" title={f.geography ?? undefined}>{hqText(f) || <span className="muted">—</span>}{v.kind === "admin" && f.hq_estimated && hqText(f) && <span className="muted" title="Estimated HQ; confirm it on the GP\u2019s edit page"> (est.)</span>}</td>
                 <td className="small">{f.region || <span className="muted">—</span>}</td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.last_meeting)}<div className="muted">{source(f)}</div></td>
-                <td className="small" style={{ whiteSpace: "nowrap" }}>{f.notes_saved_at ? savedOn(f.notes_saved_at) : <span className="muted">—</span>}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{easternDate(f.notes_saved_at) || <span className="muted">—</span>}</td>
               </tr>
             ))}
             {!meetings.length && <tr><td colSpan={6} className="muted">No meetings yet.</td></tr>}
