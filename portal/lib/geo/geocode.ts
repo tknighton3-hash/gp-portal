@@ -15,7 +15,13 @@ export type Place = {
 };
 
 type City = [name: string, cc: string, admin: string, lat: number, lng: number, pop: number];
-const CITIES = citiesRaw as City[];
+// Small towns where a GP is based that the bundled list (larger places only) lacks.
+const EXTRA_CITIES: City[] = [
+  ["Hailey", "US", "ID", 43.52, -114.315, 9000],
+  ["Whitefish", "US", "MT", 48.411, -114.338, 8000],
+  ["Sandusky", "US", "OH", 41.449, -82.708, 25000],
+];
+const CITIES = [...(citiesRaw as City[]), ...EXTRA_CITIES];
 
 // Country and region centroids (approximate, chosen to sit on land near the
 // economic centre). Keys are lower case.
@@ -281,11 +287,17 @@ function cityPlace(c: City): Place {
   };
 }
 
+// HQ cities as the portal stores them, mapped to the bundled list's names.
+// "Washington, DC" is "Washington, D.C." there; plain "washington" matches a town in England.
+const HQ_ALIASES: Record<string, string> = { "new york": "new york city", "washington": "washington, d.c." };
+
 /** Location for a GP whose HQ Trey set by hand. */
 export function geocodeHq(city: string | null, state: string | null, country: string | null): Place | null {
   const cc = countryCode(country) ?? (state && US_STATES.has(state.toUpperCase()) ? "US" : null);
   if (city) {
-    const list = cityIndex().get(city.toLowerCase()) ?? cityIndex().get(city.toLowerCase() === "new york" ? "new york city" : "") ?? [];
+    const key = city.toLowerCase();
+    const list = cityIndex().get(HQ_ALIASES[key] ?? key)?.filter((x) => key !== "washington" || !cc || cc !== "US" || x[2] === "DC")
+      ?? cityIndex().get(key) ?? [];
     const c = list.find((x) => (!cc || x[1] === cc) && (!state || x[1] !== "US" || x[2] === state.toUpperCase())) ?? (cc ? undefined : list[0]);
     if (c) return { ...cityPlace(c), label: [city, state, cc && cc !== "US" ? country : null].filter(Boolean).join(", ") };
   }
