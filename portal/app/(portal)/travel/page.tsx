@@ -5,8 +5,20 @@ import { date } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function TravelPage() {
-  await requireViewer();
-  const t = await readTravel();
+  const v = await requireViewer();
+  let t: Awaited<ReturnType<typeof readTravel>>;
+  try {
+    t = await readTravel();
+  } catch (e) {
+    console.error("TK Travel failed to load", e);
+    return (
+      <>
+        <h1>TK travel</h1>
+        <p className="muted">The travel schedule couldn&apos;t be loaded right now. Please try again shortly.</p>
+        {v.kind === "admin" && <p className="small"><strong>Admin detail:</strong> {String((e as Error)?.message ?? e)}</p>}
+      </>
+    );
+  }
   return (
     <>
       <h1>TK travel</h1>
