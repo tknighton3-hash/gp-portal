@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/supabase/admin";
-import { addExclusionAction, estimateHqAction, removeExclusionAction, syncNowAction } from "./actions";
+import { addExclusionAction, estimateHqAction, findPersonCitiesAction, removeExclusionAction, syncNowAction } from "./actions";
 
 // The "Sync now" button runs the sync after responding, within this limit.
 export const maxDuration = 800;
@@ -59,6 +59,17 @@ export default async function AdminSync() {
       </p>
       <form action={estimateHqAction} style={{ margin: "0.5rem 0 1rem" }}>
         <button className="btn" disabled={!hqLeft}>Estimate HQs</button>
+      </form>
+
+      <h2>Find team members&apos; cities</h2>
+      <p className="muted small">
+        Reads each GP&apos;s notes, saved emails and bios for where each team member is personally based (an email
+        signature, &quot;based in&quot;, and the like) and shows it on the GP page. The GP&apos;s HQ is never used as a person&apos;s
+        city. About 3 cents a GP on the Anthropic key (roughly $20 for all); each GP is tried once, and each click runs for about 12 minutes,
+        so click again until the <Link href="/admin/log">access log</Link> says no GPs are left.
+      </p>
+      <form action={findPersonCitiesAction} style={{ margin: "0.5rem 0 1rem" }}>
+        <button className="btn">Find team cities</button>
       </form>
 
       <h2>Calendar: LPs and clients to leave out</h2>

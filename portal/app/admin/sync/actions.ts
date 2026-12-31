@@ -8,6 +8,7 @@ import { runSync } from "@/lib/sync/run";
 import { purgeExcludedMeetings, syncCalendar } from "@/lib/calendar/sync";
 import { db } from "@/lib/supabase/admin";
 import { estimateMissingHq } from "@/lib/sync/hq";
+import { findPersonCities } from "@/lib/sync/person-cities";
 
 /** Starts a sync now. It runs after the page responds; refresh to see it. */
 export async function syncNowAction() {
@@ -57,5 +58,23 @@ export async function removeExclusionAction(form: FormData) {
   const { error } = await db().from("calendar_exclusions").delete().eq("pattern", pattern);
   if (error) throw new Error(error.message);
   await audit(admin, "admin_change", { detail: `stopped excluding calendar meetings with ${pattern}` });
+  revalidatePath("/admin/sync");
+}
+
+/** One-off AI pass: finds team members' own cities in each GP's notes, emails and bios. Runs after the page responds. */
+export async function findPersonCitiesAction() {
+  const admin = await requireAdmin();
+  await audit(admin, "admin_change", { detail: "started finding team members' cities with AI" });
+  after(async () => {
+    try {
+      const r = await findPersonCities();
+      await audit(admin, "admin_change", {
+        detail: `found team cities with AI: ${r.found} people in ${r.tried} GPs, ${r.left} GPs left, ${r.errors} errors, USD ${r.costUsd}`,
+      });
+    } catch (e) {
+      await audit(admin, "admin_change", { detail: `team city pass failed: ${e instanceof Error ? e.message : String(e)}` });
+    }
+    revalidatePath("/admin/sync");
+  });
   revalidatePath("/admin/sync");
 }

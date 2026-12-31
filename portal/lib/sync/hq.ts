@@ -42,7 +42,7 @@ type DocRow = { path: string; file_name: string; ext: string | null; is_internal
 
 let client: Anthropic | null = null;
 
-async function sourceText(firmId: number): Promise<string> {
+export async function sourceText(firmId: number): Promise<string> {
   const { data } = await db().from("documents").select("path, file_name, ext, is_internal_note, onedrive_id")
     .eq("firm_id", firmId).is("removed_at", null).order("path");
   const docs = (data ?? []) as DocRow[];

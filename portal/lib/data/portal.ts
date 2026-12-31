@@ -1,5 +1,5 @@
 import "server-only";
-import personCities from "./person-cities.json";
+import { personCities } from "@/lib/sync/person-cities";
 import { db } from "@/lib/supabase/admin";
 import {
   CLIENT_FIRM_COLUMNS, CLIENT_FUND_COLUMNS, CLIENT_PERSON_COLUMNS, CLIENT_UPDATE_COLUMNS,
@@ -130,12 +130,13 @@ export async function getFirm(v: Viewer, id: number) {
     if (notesHidden) docs = docs.eq("is_internal_note", false);
     docs = docs.not("ext", "in", `(${CLIENT_HIDDEN_EXTS.join(",")})`);
   }
-  const [people, funds, updates, documents] = await Promise.all([
+  const [people, funds, updates, documents, cities] = await Promise.all([
     db().from("people").select(CLIENT_PERSON_COLUMNS).eq("firm_id", id).eq("hidden_from_clients", false).not("name", "is", null).order("id"),
     db().from("funds").select(CLIENT_FUND_COLUMNS).eq("firm_id", id).order("vintage", { ascending: false, nullsFirst: false }),
     clientUpdates(db().from("interactions").select(CLIENT_UPDATE_COLUMNS).eq("firm_id", id).eq("kind", "email_update"), v)
       .order("occurred_on", { ascending: false, nullsFirst: false }).limit(30),
     docs.order("modified_at", { ascending: false, nullsFirst: false }),
+    personCities().catch(() => ({} as Record<string, string>)),
   ]);
   type Doc = ClientDocument & { is_internal_note: boolean; clientHidden?: string };
   const allDocs = ((documents.data ?? []) as unknown as Doc[])
@@ -152,7 +153,7 @@ export async function getFirm(v: Viewer, id: number) {
   return {
     firm: firm as unknown as ClientFirm & { hidden_from_clients: boolean; notes_hidden_from_clients: boolean },
     // A person's own city, where a bio, note or email signature gives one (never the GP's HQ).
-    people: (people.data ?? []).map((p) => ({ ...p, city: (personCities as Record<string, { city: string }>)[String(p.id)]?.city ?? null })),
+    people: (people.data ?? []).map((p) => ({ ...p, city: cities[String(p.id)] ?? null })),
     funds: (funds.data ?? []) as ClientFund[],
     updates: updates.data ?? [],
     documents: allDocs.filter((d) => seeNda || !d.is_nda),
