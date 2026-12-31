@@ -38,6 +38,18 @@ export type Pipeline = {
   updatedAt: string | null;
 };
 
+/** The whole workbook from OneDrive, fetched fresh, with when it was last saved. */
+export async function readWorkbook(): Promise<{ bytes: Uint8Array; updatedAt: string | null }> {
+  const path = (process.env.PIPELINE_WORKBOOK_PATH || DEFAULT_PATH).split("/").map(encodeURIComponent).join("/");
+  const auth = { authorization: `Bearer ${await graphToken()}` };
+  const meta = await fetch(`${GRAPH}/${drivePrefix()}/root:/${path}?$select=lastModifiedDateTime`, { headers: auth, cache: "no-store" });
+  const res = await fetch(`${GRAPH}/${drivePrefix()}/root:/${path}:/content`, { headers: auth, cache: "no-store" });
+  if (!res.ok) throw new Error(`Couldn't read the pipeline workbook from OneDrive (${res.status})`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const updatedAt = meta.ok ? ((await meta.json()) as { lastModifiedDateTime?: string }).lastModifiedDateTime ?? null : null;
+  return { bytes, updatedAt };
+}
+
 /** Reads one sheet of the workbook: "Pipeline Summary" by default, or "Big Recent Fund I's". */
 export async function readPipeline(
   v: Viewer,
@@ -46,12 +58,8 @@ export async function readPipeline(
   clientHidden: string[] = CLIENT_HIDDEN_PIPELINE_COLUMNS,
   keyForClients = false, // show the sheet's priority key to clients too
 ): Promise<Pipeline> {
-  const path = (process.env.PIPELINE_WORKBOOK_PATH || DEFAULT_PATH).split("/").map(encodeURIComponent).join("/");
-  const auth = { authorization: `Bearer ${await graphToken()}` };
-  const meta = await fetch(`${GRAPH}/${drivePrefix()}/root:/${path}?$select=lastModifiedDateTime`, { headers: auth, cache: "no-store" });
-  const res = await fetch(`${GRAPH}/${drivePrefix()}/root:/${path}:/content`, { headers: auth, cache: "no-store" });
-  if (!res.ok) throw new Error(`Couldn't read the pipeline workbook from OneDrive (${res.status})`);
-  const grid = readSheet(new Uint8Array(await res.arrayBuffer()), sheet);
+  const { bytes, updatedAt } = await readWorkbook();
+  const grid = readSheet(bytes, sheet);
 
   // The table starts at the row with "Priority" and "Project" (or "Firm"); the key sits above it.
   const head = grid.findIndex((r) => r.includes("Priority") && (r.includes("Project") || r.includes("Firm")));
@@ -101,7 +109,6 @@ export async function readPipeline(
     return { cells, firmId, dateEstimate, dateBasis };
   });
 
-  const updatedAt = meta.ok ? ((await meta.json()) as { lastModifiedDateTime?: string }).lastModifiedDateTime ?? null : null;
   if (v.kind === "client") {
     const keep = columns.map((c) => !clientHidden.includes(c));
     return {
