@@ -1,0 +1,994 @@
+[
+ {
+  "firm": "BlueMill",
+  "project": "Fund II",
+  "firmId": 107,
+  "firstSeen": "2026-07-23",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund II"
+ },
+ {
+  "firm": "Roosevelt Partners",
+  "project": "Project Koot",
+  "firmId": 422,
+  "firstSeen": "2026-12-05",
+  "level": "deal/fund",
+  "basis": "file Roosevelt Partners - Project Koot.pdf"
+ },
+ {
+  "firm": "Roosevelt Partners",
+  "project": "Project Unico",
+  "firmId": 422,
+  "firstSeen": "2026-12-05",
+  "level": "deal/fund",
+  "basis": "file Project Unico - Investment Thesis.pdf"
+ },
+ {
+  "firm": "Era",
+  "project": "Project Dynamo",
+  "firmId": 201,
+  "firstSeen": "2026-11-10",
+  "level": "deal/fund",
+  "basis": "file Era Investor - Project Dynamo - 10th Nov 2026 v2.pdf"
+ },
+ {
+  "firm": "THETA",
+  "project": "Project Heal",
+  "firmId": 475,
+  "firstSeen": "2026-11-30",
+  "level": "deal/fund",
+  "basis": "file 20261130_Project Heal_Investment Memorandum_Knighton.pdf"
+ },
+ {
+  "firm": "Battle",
+  "project": "Fund III",
+  "firmId": 101,
+  "firstSeen": "2025-05-19",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund III"
+ },
+ {
+  "firm": "Tenet",
+  "project": "TBD",
+  "firmId": 485,
+  "firstSeen": "2024-08-28",
+  "level": "firm",
+  "basis": "file Tenet 08.28.24.pdf"
+ },
+ {
+  "firm": "Hampton River Partners",
+  "project": "Fund II",
+  "firmId": 255,
+  "firstSeen": "2026-06-15",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund II"
+ },
+ {
+  "firm": "FourLeaf",
+  "project": "TBD",
+  "firmId": 223,
+  "firstSeen": "2025-06-30",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Propel",
+  "project": "Fund I",
+  "firmId": 392,
+  "firstSeen": "2026-05-28",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Heritage Point",
+  "project": "Fund I",
+  "firmId": 260,
+  "firstSeen": "2024-03-01",
+  "level": "deal/fund",
+  "basis": "file Heritage Point Partners Marketing Presentation March 2024.pdf"
+ },
+ {
+  "firm": "Oceans",
+  "project": "Fund I",
+  "firmId": 360,
+  "firstSeen": "2026-04-21",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Framheim",
+  "project": "Project Hywer",
+  "firmId": 224,
+  "firstSeen": "2026-09-29",
+  "level": "deal/fund",
+  "basis": "note section mentioning Hywer"
+ },
+ {
+  "firm": "10M Resilience",
+  "project": "Project Anvil",
+  "firmId": 18,
+  "firstSeen": "2026-12-15",
+  "level": "deal/fund",
+  "basis": "note section mentioning Anvil"
+ },
+ {
+  "firm": "Evera",
+  "project": "Holdco",
+  "firmId": 205,
+  "firstSeen": "2026-11-12",
+  "level": "firm",
+  "basis": "email: Angenommen: Sebastian-Trey (Cafe Chance in Liebigstraße)"
+ },
+ {
+  "firm": "Arbor Capital",
+  "project": "Project Angel",
+  "firmId": 65,
+  "firstSeen": "2026-11-16",
+  "level": "deal/fund",
+  "basis": "email: Arbor Capital: Project Angel - Teaser & NDA"
+ },
+ {
+  "firm": "Therion",
+  "project": "Fund I",
+  "firmId": 489,
+  "firstSeen": "2026-11-13",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Arbor Capital",
+  "project": "Project Celsius",
+  "firmId": 65,
+  "firstSeen": "2026-11-23",
+  "level": "deal/fund",
+  "basis": "file 261123 Celsius - Co-Investor NDA - draft (Arbor format).docx"
+ },
+ {
+  "firm": "Kalos Partners",
+  "project": "Holdco",
+  "firmId": 283,
+  "firstSeen": "2026-07-21",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Celian",
+  "project": "TBD",
+  "firmId": 139,
+  "firstSeen": "2026-10-15",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Arnia Partners",
+  "project": "Fund II/CV",
+  "firmId": 75,
+  "firstSeen": "2026-06-26",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Oryx",
+  "project": "Fund II",
+  "firmId": 366,
+  "firstSeen": "2026-10-01",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund II"
+ },
+ {
+  "firm": "Lechen",
+  "project": "Fund I",
+  "firmId": 297,
+  "firstSeen": "2025-12-16",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Hampton River Partners",
+  "project": "Project Thrivaldi",
+  "firmId": 255,
+  "firstSeen": "2026-09-11",
+  "level": "deal/fund",
+  "basis": "file Re- Forfend Industries (confidential).eml"
+ },
+ {
+  "firm": "Watchtower Capital",
+  "project": "Project Soar",
+  "firmId": 526,
+  "firstSeen": "2026-10-01",
+  "level": "deal/fund",
+  "basis": "file Watchtower Capital - Project Soar Investor Memo (October 2026).pdf"
+ },
+ {
+  "firm": "Sounder",
+  "project": "Deal #2",
+  "firmId": 454,
+  "firstSeen": "2024-03-22",
+  "level": "firm",
+  "basis": "meeting: Zoom with Nick Miner"
+ },
+ {
+  "firm": "Virmos",
+  "project": "Fund I",
+  "firmId": 2263,
+  "firstSeen": "2026-12-22",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "IronEdge",
+  "project": "Deal #3",
+  "firmId": 272,
+  "firstSeen": "2026-01-29",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Broadfield",
+  "project": "Fund I",
+  "firmId": 116,
+  "firstSeen": "2025-02-16",
+  "level": "firm",
+  "basis": "email: Re: Free to meet a LP in London Feb 24 - 28?"
+ },
+ {
+  "firm": "Peregrine Growth",
+  "project": "Fund I",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": null
+ },
+ {
+  "firm": "MKR Capital",
+  "project": "Fund I",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": null
+ },
+ {
+  "firm": "Cyrpess Ridge",
+  "project": "Fund I",
+  "firmId": 164,
+  "firstSeen": "2026-10-20",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Ashlar",
+  "project": "Fund I",
+  "firmId": 79,
+  "firstSeen": "2026-04-27",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Family Trust",
+  "project": "Fund III",
+  "firmId": 2153,
+  "firstSeen": "2025-07-10",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Polpis Light",
+  "project": "Fund I",
+  "firmId": 382,
+  "firstSeen": "2026-10-20",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Menako",
+  "project": "---",
+  "firmId": 322,
+  "firstSeen": "2026-03-18",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Strata",
+  "project": "Fund I",
+  "firmId": 780,
+  "firstSeen": "2026-06-09",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Ventana",
+  "project": "Fund I",
+  "firmId": 809,
+  "firstSeen": "2025-07-16",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Ascend HoldCo",
+  "project": "Holdco",
+  "firmId": 77,
+  "firstSeen": "2023-12-01",
+  "level": "firm",
+  "basis": "file REQ Deep Dive Acquisition Driven Compounders December 2023.pdf"
+ },
+ {
+  "firm": "NewVale",
+  "project": "Fund II",
+  "firmId": 714,
+  "firstSeen": "2026-09-17",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund II"
+ },
+ {
+  "firm": "Rising Point",
+  "project": "Fund I",
+  "firmId": 419,
+  "firstSeen": "2026-03-09",
+  "level": "deal/fund",
+  "basis": "email: Rising Point Capital Fund I - Introduction"
+ },
+ {
+  "firm": "Alden Bridge",
+  "project": "Fund I",
+  "firmId": 44,
+  "firstSeen": "2025-10-02",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Longstone",
+  "project": "Fud I",
+  "firmId": 311,
+  "firstSeen": "2026-08-30",
+  "level": "firm",
+  "basis": "file Longstone - Investor Presentation[56].pdf"
+ },
+ {
+  "firm": "380",
+  "project": "Fund I",
+  "firmId": 2115,
+  "firstSeen": "2026-08-14",
+  "level": "firm",
+  "basis": "file LP Intro Deck - 380 Capital - Q3 2026.pdf"
+ },
+ {
+  "firm": "Nera Digital Holding",
+  "project": "Project Cruise",
+  "firmId": 339,
+  "firstSeen": "2026-09-18",
+  "level": "deal/fund",
+  "basis": "file 260918_Voranfrage WPO.pdf"
+ },
+ {
+  "firm": "Platt Park Capital Partners",
+  "project": "Project Meru",
+  "firmId": 380,
+  "firstSeen": "2026-11-01",
+  "level": "deal/fund",
+  "basis": "file Project Meru - Executive Summary November 2026.pdf"
+ },
+ {
+  "firm": "Gemtech Investors",
+  "project": "Project Katrina",
+  "firmId": 234,
+  "firstSeen": "2026-12-05",
+  "level": "deal/fund",
+  "basis": "file Gemtech Investors - Project Katrina.eml"
+ },
+ {
+  "firm": "Varen Capital Partners",
+  "project": "Project Titan",
+  "firmId": 508,
+  "firstSeen": "2026-10-26",
+  "level": "deal/fund",
+  "basis": "email: Varen Capital Partners - Project Titan (Co-investment Opportunity)"
+ },
+ {
+  "firm": "Essentia Power",
+  "project": "Essentia Power",
+  "firmId": 202,
+  "firstSeen": "2026-10-23",
+  "level": "deal/fund",
+  "basis": "email: Essentia Power | Critical Power Services Platform in DACH"
+ },
+ {
+  "firm": "Shoal Harbor Capital",
+  "project": "Project Rembrandt",
+  "firmId": 440,
+  "firstSeen": "2026-11-05",
+  "level": "deal/fund",
+  "basis": "note section mentioning Rembrandt"
+ },
+ {
+  "firm": "Syz Capital",
+  "project": "Project Dove",
+  "firmId": 473,
+  "firstSeen": "2025-12-02",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "NightArk",
+  "project": "TBD",
+  "firmId": 344,
+  "firstSeen": "2026-03-12",
+  "level": "firm",
+  "basis": "file FxN_Strategy_Introduction_vF (Rishi).pdf"
+ },
+ {
+  "firm": "Equis",
+  "project": "Holdco",
+  "firmId": 200,
+  "firstSeen": "2026-07-29",
+  "level": "firm",
+  "basis": "meeting: Zoom with Giovanni"
+ },
+ {
+  "firm": "Novaterra",
+  "project": "Holdco",
+  "firmId": 353,
+  "firstSeen": "2026-09-22",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Hillspoint",
+  "project": "Project IronCloud",
+  "firmId": 265,
+  "firstSeen": "2026-01-21",
+  "level": "firm",
+  "basis": "file 25.11 - Hillspoint Overview vS.pdf"
+ },
+ {
+  "firm": "CW Indutrial",
+  "project": "Project Bronco",
+  "firmId": 125,
+  "firstSeen": "2026-11-24",
+  "level": "deal/fund",
+  "basis": "file CWI Project Cavs (Bronco)_CIM_vF.pdf"
+ },
+ {
+  "firm": "Broadwater",
+  "project": "Project Alchemy",
+  "firmId": 118,
+  "firstSeen": "2026-02-01",
+  "level": "firm",
+  "basis": "email: Broadwater Capital"
+ },
+ {
+  "firm": "Embankment",
+  "project": "Project Green",
+  "firmId": 195,
+  "firstSeen": "2026-10-10",
+  "level": "deal/fund",
+  "basis": "note section mentioning Green"
+ },
+ {
+  "firm": "Flight Equity",
+  "project": "Project Post",
+  "firmId": 220,
+  "firstSeen": "2026-12-04",
+  "level": "deal/fund",
+  "basis": "file Flight Equity - Overview.pdf"
+ },
+ {
+  "firm": "Balto",
+  "project": "Project Cartagena",
+  "firmId": 95,
+  "firstSeen": "2026-10-01",
+  "level": "deal/fund",
+  "basis": "file 5.2.1.2 Balto Project Cartagena IC1 Memo - October 2026.pdf"
+ },
+ {
+  "firm": "Artemis",
+  "project": "Deal #1",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": null
+ },
+ {
+  "firm": "Prism Ridge",
+  "project": "Project Trojan",
+  "firmId": 391,
+  "firstSeen": "2026-12-09",
+  "level": "firm",
+  "basis": "file Prism Ridge.docx"
+ },
+ {
+  "firm": "JettyCove",
+  "project": "Project Port",
+  "firmId": 275,
+  "firstSeen": "2026-03-08",
+  "level": "deal/fund",
+  "basis": "file Project Port Opportunity.pdf"
+ },
+ {
+  "firm": "Streck Industries",
+  "project": "TBD",
+  "firmId": 2267,
+  "firstSeen": "2026-11-11",
+  "level": "firm",
+  "basis": "meeting: Meeting in Paris with Christian"
+ },
+ {
+  "firm": "Fernhill",
+  "project": "Fund I",
+  "firmId": 214,
+  "firstSeen": "2026-06-14",
+  "level": "firm",
+  "basis": "email: RE: LP in Paris next week (Stefan Lehotkay suggestion)"
+ },
+ {
+  "firm": "Philemon",
+  "project": "Fund I",
+  "firmId": 2196,
+  "firstSeen": "2026-05-13",
+  "level": "firm",
+  "basis": "file 20260513_Philemon Investor Presentation_VF-2.pdf"
+ },
+ {
+  "firm": "Tarn",
+  "project": "Fund I",
+  "firmId": 480,
+  "firstSeen": "2026-06-01",
+  "level": "firm",
+  "basis": "meeting: Zoom with Franklin Reis"
+ },
+ {
+  "firm": "Brenton Point",
+  "project": "Fund I",
+  "firmId": 113,
+  "firstSeen": "2026-03-30",
+  "level": "deal/fund",
+  "basis": "file Brenton Point Capital Partners Fund I Overview.pdf"
+ },
+ {
+  "firm": "Centre Street",
+  "project": "Fund I",
+  "firmId": 140,
+  "firstSeen": "2026-09-07",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "25 Madison",
+  "project": "Fund I",
+  "firmId": 23,
+  "firstSeen": "2026-07-21",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Photon",
+  "project": "---",
+  "firmId": 2201,
+  "firstSeen": "2026-01-27",
+  "level": "firm",
+  "basis": "file 04.01 20260127 CV Alex Bakker.pdf"
+ },
+ {
+  "firm": "Jordanelle",
+  "project": "Fund I",
+  "firmId": 277,
+  "firstSeen": "2026-05-20",
+  "level": "deal/fund",
+  "basis": "file Jordanelle Capital Introduction (Fund I) - Spring 2026 (1).pdf"
+ },
+ {
+  "firm": "Firefly",
+  "project": "Project Matterhorn",
+  "firmId": 217,
+  "firstSeen": "2026-08-11",
+  "level": "deal/fund",
+  "basis": "note section mentioning Matterhorn"
+ },
+ {
+  "firm": "Gray Hart",
+  "project": "Project Peachtree",
+  "firmId": 242,
+  "firstSeen": "2026-11-11",
+  "level": "deal/fund",
+  "basis": "email: FW: Project Peachtree Overview"
+ },
+ {
+  "firm": "Verix",
+  "project": "Fund I",
+  "firmId": 514,
+  "firstSeen": "2026-07-27",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund I"
+ },
+ {
+  "firm": "Grove Mountain",
+  "project": "Fund I",
+  "firmId": 247,
+  "firstSeen": "2026-09-15",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Balto",
+  "project": "Project Madrid",
+  "firmId": 95,
+  "firstSeen": "2026-11-02",
+  "level": "deal/fund",
+  "basis": "note section mentioning Madrid"
+ },
+ {
+  "firm": "Novel",
+  "project": "Project Tailwind",
+  "firmId": 2252,
+  "firstSeen": "2026-12-03",
+  "level": "deal/fund",
+  "basis": "file Project Tailwind - Teaser - 12.3.26.pdf"
+ },
+ {
+  "firm": "BasalBridge Capital Partners",
+  "project": "Project Catalyst",
+  "firmId": 99,
+  "firstSeen": "2026-11-24",
+  "level": "deal/fund",
+  "basis": "email: BasalBridge Capital Partners - Project Catalyst"
+ },
+ {
+  "firm": "Gatespan",
+  "project": "---",
+  "firmId": 232,
+  "firstSeen": "2026-10-27",
+  "level": "firm",
+  "basis": "file Gatespan.docx"
+ },
+ {
+  "firm": "Ridgepeak",
+  "project": "---",
+  "firmId": 417,
+  "firstSeen": "2023-07-01",
+  "level": "firm",
+  "basis": "file Ridgepeak Partners Overview_July 2023.pdf"
+ },
+ {
+  "firm": "Courizon",
+  "project": "---",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": null
+ },
+ {
+  "firm": "Willow River",
+  "project": "---",
+  "firmId": 536,
+  "firstSeen": "2025-02-19",
+  "level": "firm",
+  "basis": "file 250219_WillowRiverCollision_OpportunityOverview.pdf"
+ },
+ {
+  "firm": "Superstep",
+  "project": "---",
+  "firmId": 470,
+  "firstSeen": "2024-04-24",
+  "level": "firm",
+  "basis": "meeting: Zoom with Ben Gaddis"
+ },
+ {
+  "firm": "Navigant",
+  "project": "---",
+  "firmId": 337,
+  "firstSeen": "2025-08-27",
+  "level": "firm",
+  "basis": "meeting: Zoom with Philip and Scott"
+ },
+ {
+  "firm": "Bloom",
+  "project": "---",
+  "firmId": 105,
+  "firstSeen": "2023-07-01",
+  "level": "firm",
+  "basis": "file July 2023 Deck.pdf"
+ },
+ {
+  "firm": "Arenova",
+  "project": "---",
+  "firmId": 69,
+  "firstSeen": "2023-10-05",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Broadcrest",
+  "project": "Holdco",
+  "firmId": 115,
+  "firstSeen": "2024-01-01",
+  "level": "firm",
+  "basis": "file BCCF II Presentation_January 2024.pdf"
+ },
+ {
+  "firm": "Forstrom",
+  "project": "---",
+  "firmId": 222,
+  "firstSeen": "2025-05-05",
+  "level": "firm",
+  "basis": "file 20250505 Forstrom Investment Notice - Scelta.pdf"
+ },
+ {
+  "firm": "Treaty Oak",
+  "project": "---",
+  "firmId": 498,
+  "firstSeen": "2025-02-25",
+  "level": "firm",
+  "basis": "file Treaty Oak Overview.pdf"
+ },
+ {
+  "firm": "Conditor",
+  "project": "---",
+  "firmId": 154,
+  "firstSeen": "2026-10-27",
+  "level": "firm",
+  "basis": "file Conditor.docx"
+ },
+ {
+  "firm": "Conditor",
+  "project": "---",
+  "firmId": 154,
+  "firstSeen": "2026-10-27",
+  "level": "firm",
+  "basis": "file Conditor.docx"
+ },
+ {
+  "firm": "HC Private Investments",
+  "project": "---",
+  "firmId": 251,
+  "firstSeen": "2024-05-06",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Unbundled",
+  "project": "---",
+  "firmId": 502,
+  "firstSeen": "2023-10-27",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Ionic",
+  "project": "---",
+  "firmId": 271,
+  "firstSeen": "2023-03-01",
+  "level": "firm",
+  "basis": "file Ionic LP Intros.docx"
+ },
+ {
+  "firm": "Leon",
+  "project": "---",
+  "firmId": 302,
+  "firstSeen": "2023-09-01",
+  "level": "firm",
+  "basis": "file Introduction to Leon Capital - September 2023.pdf"
+ },
+ {
+  "firm": "Oxbow",
+  "project": "---",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": null
+ },
+ {
+  "firm": "Halyard Collective",
+  "project": "---",
+  "firmId": 254,
+  "firstSeen": "2025-01-13",
+  "level": "firm",
+  "basis": "meeting: Summary of Walking Coffee with Trevor Anderson in SF Presidio"
+ },
+ {
+  "firm": "IBV",
+  "project": "---",
+  "firmId": 270,
+  "firstSeen": "2024-05-01",
+  "level": "firm",
+  "basis": "file 1. Project Fire report GThorton_May 2024 en.pdf"
+ },
+ {
+  "firm": "Ryse",
+  "project": "---",
+  "firmId": 423,
+  "firstSeen": "2026-06-03",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Trivara",
+  "project": "---",
+  "firmId": 500,
+  "firstSeen": "2025-12-01",
+  "level": "firm",
+  "basis": "file Trivara Capital Intro Dec 2025[59].pdf"
+ },
+ {
+  "firm": "Antilop",
+  "project": "---",
+  "firmId": 59,
+  "firstSeen": "2025-12-16",
+  "level": "firm",
+  "basis": "email: Re: Intro – Trey & Antilop"
+ },
+ {
+  "firm": "NGC",
+  "project": "---",
+  "firmId": 334,
+  "firstSeen": "2026-11-12",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Treville",
+  "project": "---",
+  "firmId": 499,
+  "firstSeen": "2026-09-01",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Sobakken",
+  "project": "---",
+  "firmId": 449,
+  "firstSeen": "2026-10-30",
+  "level": "firm",
+  "basis": "file Sobakken.docx"
+ },
+ {
+  "firm": "Anders Normann",
+  "project": "---",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": null
+ },
+ {
+  "firm": "14V",
+  "project": "---",
+  "firmId": 20,
+  "firstSeen": "2026-06-16",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Ascentra",
+  "project": "---",
+  "firmId": 78,
+  "firstSeen": "2026-11-05",
+  "level": "firm",
+  "basis": "meeting: Zoom with Thorsten and Kasper"
+ },
+ {
+  "firm": "Brooks Growth",
+  "project": "---",
+  "firmId": 119,
+  "firstSeen": "2025-03-01",
+  "level": "firm",
+  "basis": "file Brooks Growth Intro_Mar 2025_vS.pdf"
+ },
+ {
+  "firm": "Everpeak",
+  "project": "---",
+  "firmId": 207,
+  "firstSeen": "2024-11-05",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Caravel Growth",
+  "project": "---",
+  "firmId": 607,
+  "firstSeen": "2026-11-05",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Waldegg",
+  "project": "---",
+  "firmId": 523,
+  "firstSeen": "2025-08-20",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Splitstone",
+  "project": "---",
+  "firmId": 458,
+  "firstSeen": "2025-02-28",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Veridio",
+  "project": "---",
+  "firmId": 513,
+  "firstSeen": "2026-03-11",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "FXG",
+  "project": "---",
+  "firmId": 2,
+  "firstSeen": "2026-07-30",
+  "level": "firm",
+  "basis": "meeting: Zoom with Anthony"
+ },
+ {
+  "firm": "Argon",
+  "project": "---",
+  "firmId": 73,
+  "firstSeen": "2026-01-26",
+  "level": "firm",
+  "basis": "email: Re: Intro to Argon Management"
+ },
+ {
+  "firm": "Keswick (SBIC)",
+  "project": "Fund II",
+  "firmId": 287,
+  "firstSeen": "2026-08-11",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund II"
+ },
+ {
+  "firm": "Stirling Heights",
+  "project": "Fund II",
+  "firmId": 461,
+  "firstSeen": "2024-06-07",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund 2"
+ },
+ {
+  "firm": "Altum",
+  "project": "Fund II",
+  "firmId": 53,
+  "firstSeen": "2026-06-29",
+  "level": "deal/fund",
+  "basis": "note section mentioning Fund II"
+ },
+ {
+  "firm": "Arcola",
+  "project": "---",
+  "firmId": 67,
+  "firstSeen": "2025-01-30",
+  "level": "firm",
+  "basis": "meeting: AMS Zoom with Benoit"
+ },
+ {
+  "firm": "Eto",
+  "project": "---",
+  "firmId": 204,
+  "firstSeen": "2025-09-04",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Eiger",
+  "project": "---",
+  "firmId": 188,
+  "firstSeen": "2025-07-28",
+  "level": "firm",
+  "basis": "meeting: Zoom with Maximillian"
+ },
+ {
+  "firm": "Ama",
+  "project": "---",
+  "firmId": 55,
+  "firstSeen": "2025-02-27",
+  "level": "firm",
+  "basis": "calendar meeting"
+ },
+ {
+  "firm": "Astraterra",
+  "project": "---",
+  "firmId": 82,
+  "firstSeen": "2026-05-21",
+  "level": "firm",
+  "basis": "meeting: Zoom with Mark"
+ }
+]
