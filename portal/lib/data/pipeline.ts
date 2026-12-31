@@ -164,7 +164,7 @@ export function readSheet(bytes: Uint8Array, name: string | RegExp): PipelineCel
   const sheetTag = typeof name === "string"
     ? tags.find((t) => sheetName(t) === name)
     : tags.find((t) => name.test(sheetName(t)));
-  if (!sheetTag) throw new Error(`The workbook has no "${name}" sheet`);
+  if (!sheetTag) throw new Error(`The workbook has no "${name}" sheet (its tabs: ${tags.map(sheetName).join(", ")})`);
   const rid = attr(sheetTag, "r:id");
   const rel = [...text("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b[^>]*>/g)].map((m) => m[0])
     .find((t) => attr(t, "Id") === rid);
