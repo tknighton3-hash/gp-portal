@@ -5,7 +5,8 @@ import { date } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-const SHEET = "Big Recent Fund I's";
+// Any tab named like "Big Recent Fund I's", so small renames don't break the page.
+const SHEET = /fund\s*i['’]?s\b/i;
 
 export default async function BigFundIsPage() {
   const v = await requireViewer();

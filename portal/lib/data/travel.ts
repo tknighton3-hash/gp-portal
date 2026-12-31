@@ -10,7 +10,8 @@ export type TravelBlock =
   | { kind: "table"; title: string | null; columns: string[]; rows: string[][] }
   | { kind: "note"; text: string };
 
-const SHEET = "Planned Travel";
+// The tab has been "Planned Travel" and "TK Travel"; any tab with "travel" in its name works.
+const SHEET = /travel/i;
 const text = (c: unknown) => (c === null || c === undefined ? "" : String(c)).replace(/\r\n?/g, "\n").trim();
 
 export async function readTravel(): Promise<{ blocks: TravelBlock[]; updatedAt: string | null }> {

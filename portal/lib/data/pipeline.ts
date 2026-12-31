@@ -53,7 +53,7 @@ export async function readWorkbook(): Promise<{ bytes: Uint8Array; updatedAt: st
 /** Reads one sheet of the workbook: "Pipeline Summary" by default, or "Big Recent Fund I's". */
 export async function readPipeline(
   v: Viewer,
-  sheet: string = SHEET,
+  sheet: string | RegExp = SHEET,
   // Columns clients don't see on this sheet.
   clientHidden: string[] = CLIENT_HIDDEN_PIPELINE_COLUMNS,
   keyForClients = false, // show the sheet's priority key to clients too
@@ -149,14 +149,21 @@ function excelDate(n: number): string {
   return new Date(Math.round((n - 25569) * 86400000)).toISOString().slice(0, 10);
 }
 
-/** One worksheet of an .xlsx as a grid of values (strings and numbers). */
-export function readSheet(bytes: Uint8Array, name: string): PipelineCell[][] {
+/**
+ * One worksheet of an .xlsx as a grid of values (strings and numbers). `name` is the
+ * sheet's exact name, or a pattern so a renamed tab (e.g. "Planned Travel" → "TK Travel")
+ * still loads; an exact name match wins over the pattern.
+ */
+export function readSheet(bytes: Uint8Array, name: string | RegExp): PipelineCell[][] {
   const files = unzipSync(bytes);
   const text = (p: string) => (files[p] ? strFromU8(files[p]) : "");
   const attr = (tag: string, a: string) => tag.match(new RegExp(`\\b${a}="([^"]*)"`))?.[1];
 
-  const sheetTag = [...text("xl/workbook.xml").matchAll(/<sheet\b[^>]*>/g)].map((m) => m[0])
-    .find((t) => unescapeHtml(attr(t, "name") ?? "") === name);
+  const tags = [...text("xl/workbook.xml").matchAll(/<sheet\b[^>]*>/g)].map((m) => m[0]);
+  const sheetName = (t: string) => unescapeHtml(attr(t, "name") ?? "");
+  const sheetTag = typeof name === "string"
+    ? tags.find((t) => sheetName(t) === name)
+    : tags.find((t) => name.test(sheetName(t)));
   if (!sheetTag) throw new Error(`The workbook has no "${name}" sheet`);
   const rid = attr(sheetTag, "r:id");
   const rel = [...text("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b[^>]*>/g)].map((m) => m[0])
