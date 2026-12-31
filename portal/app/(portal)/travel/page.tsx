@@ -9,7 +9,7 @@ export default async function TravelPage() {
   const t = await readTravel();
   return (
     <>
-      <h1>Planned travel</h1>
+      <h1>TK travel</h1>
       <p className="muted">Where we plan to be, and when.{t.updatedAt && <> Updated {date(t.updatedAt)}.</>}</p>
       {t.blocks.map((b, i) =>
         b.kind === "note" ? (
