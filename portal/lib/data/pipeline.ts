@@ -46,13 +46,15 @@ export async function readPipeline(v: Viewer): Promise<Pipeline> {
   if (!res.ok) throw new Error(`Couldn't read the pipeline workbook from OneDrive (${res.status})`);
   const grid = readSheet(new Uint8Array(await res.arrayBuffer()), SHEET);
 
-  // The table starts at the row with both "Priority" and "Firm"; the key sits above it.
-  const head = grid.findIndex((r) => r.includes("Priority") && r.includes("Firm"));
-  if (head < 0) throw new Error(`The "${SHEET}" sheet has no header row with Priority and Firm`);
+  // The table starts at the row with "Priority" and "Project"; the key sits above it.
+  const head = grid.findIndex((r) => r.includes("Priority") && r.includes("Project"));
+  if (head < 0) throw new Error(`The "${SHEET}" sheet has no header row with Priority and Project`);
   const first = grid[head].findIndex((c) => c !== null && c !== "");
   const last = grid[head].length - 1 - [...grid[head]].reverse().findIndex((c) => c !== null && c !== "");
   const prioCol = grid[head].indexOf("Priority");
   const columns = grid[head].slice(first, last + 1).map((c) => String(c ?? "").trim());
+  // The firm names sit right after Priority. If that heading was overtyped in the sheet, keep calling it Firm.
+  if (!columns.includes("Firm") && columns[prioCol - first + 1] !== undefined) columns[prioCol - first + 1] = "Firm";
 
   const key = grid.slice(0, head)
     .map((r) => ({ label: String(r[prioCol] ?? "").trim(), meaning: String(r[prioCol + 1] ?? "").trim() }))
@@ -67,7 +69,7 @@ export async function readPipeline(v: Viewer): Promise<Pipeline> {
   rows = rows.map((r, i) => ({ r, i })).sort((a, b) => comparePriority(a.r[p], b.r[p]) || a.i - b.i).map((x) => x.r);
 
   // Excel stores dates as day numbers; show them as dates.
-  const d = columns.indexOf("Date");
+  const d = columns.findIndex((c) => /\bdate\b/i.test(c)); // "Date" or "Initial Review Date"
   if (d >= 0) for (const r of rows) if (typeof r[d] === "number") r[d] = excelDate(r[d] as number);
 
   // Link each firm to its GP page, and where the sheet has no date, use our

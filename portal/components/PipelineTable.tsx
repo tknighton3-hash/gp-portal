@@ -31,7 +31,7 @@ type Sort = { col: number; dir: "asc" | "desc" } | null;
 
 export default function PipelineTable({ columns, rows }: { columns: string[]; rows: PipelineTableRow[] }) {
   const firm = columns.indexOf("Firm");
-  const dateCol = columns.indexOf("Date");
+  const dateCol = columns.findIndex((c) => /\bdate\b/i.test(c)); // "Date" or "Initial Review Date"
   const [sort, setSort] = useState<Sort>(null);
   const [filters, setFilters] = useState<Record<number, Set<string>>>({}); // column -> values shown
   const [menu, setMenu] = useState<{ col: number; top: number; left: number } | null>(null);
