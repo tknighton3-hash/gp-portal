@@ -88,7 +88,7 @@ export default function PipelineTable({ columns, rows, menuColumns = DEFAULT_MEN
         {anyFilter && <button type="button" className="linkish" onClick={() => setFilters({})}>Clear all filters</button>}
         {sort && <button type="button" className="linkish" onClick={() => setSort(null)}>Back to priority order</button>}
       </p>
-      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", margin: ".25rem 0 1rem" }}>
+      {breakdowns.length > 0 && <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", margin: ".25rem 0 1rem" }}>
         {breakdowns.map((name) => {
           const b = breakdown(name);
           if (!b) return null;
@@ -110,7 +110,7 @@ export default function PipelineTable({ columns, rows, menuColumns = DEFAULT_MEN
             </div>
           );
         })}
-      </div>
+      </div>}
       <div style={{ overflowX: "auto" }}>
         <table className="list">
           <thead>
