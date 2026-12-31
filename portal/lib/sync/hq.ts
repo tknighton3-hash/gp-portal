@@ -7,6 +7,7 @@ import { openDocument, readAll } from "@/lib/docs/source";
 import { parseEmail, parseNote } from "@/lib/sync/parse";
 import { aiConfigured, MODEL } from "@/lib/sync/extract";
 import { countryName, regionForCountry } from "@/lib/geo/regions";
+import { DEFAULT_CITY_BY_COUNTRY } from "@/lib/geo/geocode";
 
 /**
  * One-off: estimate the HQ of GPs that have a OneDrive folder but no region yet,
@@ -75,7 +76,7 @@ async function estimateOne(f: Row): Promise<{ placed: boolean; cost: number }> {
   const ok = out && /^[A-Z]{2}$/.test(cc) && out.confidence !== "low";
   const keep = new Set(f.edited_fields ?? []);
   const want: Record<string, string | null> = ok
-    ? { hq_city: out.city.trim() || null, hq_state: out.state.trim() || null, hq_country: countryName(cc), region: regionForCountry(cc) }
+    ? { hq_city: out.city.trim() || DEFAULT_CITY_BY_COUNTRY[cc] || null, hq_state: out.state.trim() || null, hq_country: countryName(cc), region: regionForCountry(cc) }
     : {};
   const patch: Record<string, unknown> = { hq_estimated: true };
   for (const [k, v] of Object.entries(want)) if (v && !keep.has(k) && !f[k as keyof Row]) patch[k] = v;

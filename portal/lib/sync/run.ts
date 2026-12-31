@@ -4,7 +4,7 @@ import { db } from "@/lib/supabase/admin";
 import { openDocument, readAll, safeRelative } from "@/lib/docs/source";
 import { aiConfigured, extractFirm } from "@/lib/sync/extract";
 import { DeltaResetError, firstDeltaUrl, getDeltaPage, listTree, type DriveItem } from "@/lib/sync/graph";
-import { fileFacts, firmFromFolder, parseEmail, parseNote, TOP_FOLDERS } from "@/lib/sync/parse";
+import { fileFacts, firmFromFolder, isNotGpFolder, parseEmail, parseNote, TOP_FOLDERS } from "@/lib/sync/parse";
 
 /**
  * Hourly OneDrive sync.
@@ -160,7 +160,8 @@ class Mirror {
     if (!this.queue.has(firmId)) this.queue.set(firmId, reason);
   }
 
-  async ensureFirm(firmPath: string, folderId: string | null): Promise<Firm> {
+  async ensureFirm(firmPath: string, folderId: string | null): Promise<Firm | null> {
+    if (isNotGpFolder(firmPath)) return null;
     const key = nfc(firmPath);
     const existing = this.firmsByPath.get(key);
     if (existing) {
@@ -275,6 +276,7 @@ class Mirror {
         continue;
       }
       const firm = await this.ensureFirm(facts.firmPath, null);
+      if (!firm) continue; // a folder that isn't a GP
       const modified = it.fileSystemInfo?.lastModifiedDateTime ?? it.lastModifiedDateTime ?? null;
       const row = {
         firm_id: firm.id, path, file_name: name, ext: facts.ext, size_bytes: it.size ?? null,

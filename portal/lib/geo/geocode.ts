@@ -292,8 +292,12 @@ function cityPlace(c: City): Place {
 const HQ_ALIASES: Record<string, string> = { "new york": "new york city", "washington": "washington, d.c." };
 
 /** Location for a GP whose HQ Trey set by hand. */
+/** Trey's rule: a GP known only to be in one of these countries is based in its main city. */
+export const DEFAULT_CITY_BY_COUNTRY: Record<string, string> = { FR: "Paris", GB: "London", IT: "Milan" };
+
 export function geocodeHq(city: string | null, state: string | null, country: string | null): Place | null {
   const cc = countryCode(country) ?? (state && US_STATES.has(state.toUpperCase()) ? "US" : null);
+  if (!city && cc && DEFAULT_CITY_BY_COUNTRY[cc]) city = DEFAULT_CITY_BY_COUNTRY[cc];
   if (city) {
     const key = city.toLowerCase();
     const list = cityIndex().get(HQ_ALIASES[key] ?? key)?.filter((x) => key !== "washington" || !cc || cc !== "US" || x[2] === "DC")

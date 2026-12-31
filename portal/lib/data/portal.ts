@@ -1,4 +1,5 @@
 import "server-only";
+import personCities from "./person-cities.json";
 import { db } from "@/lib/supabase/admin";
 import {
   CLIENT_FIRM_COLUMNS, CLIENT_FUND_COLUMNS, CLIENT_PERSON_COLUMNS, CLIENT_UPDATE_COLUMNS,
@@ -150,7 +151,8 @@ export async function getFirm(v: Viewer, id: number) {
   const seeNda = canSeeNda(v);
   return {
     firm: firm as unknown as ClientFirm & { hidden_from_clients: boolean; notes_hidden_from_clients: boolean },
-    people: people.data ?? [],
+    // A person's own city, where a bio, note or email signature gives one (never the GP's HQ).
+    people: (people.data ?? []).map((p) => ({ ...p, city: (personCities as Record<string, { city: string }>)[String(p.id)]?.city ?? null })),
     funds: (funds.data ?? []) as ClientFund[],
     updates: updates.data ?? [],
     documents: allDocs.filter((d) => seeNda || !d.is_nda),
