@@ -990,5 +990,85 @@
   "firstSeen": "2026-05-21",
   "level": "firm",
   "basis": "meeting: Zoom with Mark"
+ },
+ {
+  "firm": "Cypress Ridge",
+  "project": "Fund I",
+  "firmId": 164,
+  "firstSeen": "2025-03-17",
+  "level": "deal/fund",
+  "basis": "Cypress Ridge Capital data room (pre-fund materials, March 2025); first Zoom with the firm 2024-02-13"
+ },
+ {
+  "firm": "Workerbee",
+  "project": "Project Space",
+  "firmId": 539,
+  "firstSeen": "2026-07-20",
+  "level": "deal/fund",
+  "basis": "email 'Aerospace and Defence Project in Spain' with Project Space teaser"
+ },
+ {
+  "firm": "Barclay Hill",
+  "project": "---",
+  "firmId": 97,
+  "firstSeen": "2026-06-15",
+  "level": "firm",
+  "basis": "note: first Zoom with Preston Brice"
+ },
+ {
+  "firm": "Valerna",
+  "project": "---",
+  "firmId": 505,
+  "firstSeen": "2025-09-22",
+  "level": "firm",
+  "basis": "note: first Zoom with Markus and Mirco"
+ },
+ {
+  "firm": "Swift Anchor",
+  "project": "---",
+  "firmId": 472,
+  "firstSeen": "2023-08-08",
+  "level": "firm",
+  "basis": "note: first Zoom with Eli; Swift Anchor one-pager dated May 2023"
+ },
+ {
+  "firm": "Aquitaine Capital",
+  "project": "---",
+  "firmId": 64,
+  "firstSeen": "2025-08-14",
+  "level": "firm",
+  "basis": "note: NYC meeting with Elizabeth; Project Thunder pre-NDA materials"
+ },
+ {
+  "firm": "Broadtree",
+  "project": "Fund I",
+  "firmId": 117,
+  "firstSeen": "2026-11-08",
+  "level": "deal/fund",
+  "basis": "file Broadtree Partners Fund I - Overview_October 2026_vF.pdf"
+ },
+ {
+  "firm": "Orca",
+  "project": "Fund I",
+  "firmId": 365,
+  "firstSeen": "2026-05-08",
+  "level": "deal/fund",
+  "basis": "email Re: Orca Equity Partners <> Trey Knighton with fund deck"
+ },
+ {
+  "firm": "Aven",
+  "project": "Fund I",
+  "firmId": 89,
+  "firstSeen": "2025-07-28",
+  "level": "firm",
+  "basis": "email Re: Trey Knighton <> Frederik Brandis; first Zoom 2025-08-28"
+ },
+ {
+  "firm": "3iM",
+  "project": "Fund I",
+  "firmId": 24,
+  "firstSeen": "2026-09-01",
+  "level": "deal/fund",
+  "basis": "file 3iM Equity Partners LP Presentation - September 2026.pdf; Stockholm meeting 2026-10-02"
  }
 ]
