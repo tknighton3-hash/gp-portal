@@ -1094,5 +1094,13 @@
   "firstSeen": "2026-10-22",
   "level": "deal/fund",
   "basis": "email 'Skyview Equity at McGuire Woods Next Week' with Fund I presentation (October 2026); met in Dallas 2026-10-28"
+ },
+ {
+  "firm": "Potamus",
+  "project": "Project Forge",
+  "firmId": 387,
+  "firstSeen": "2026-08-03",
+  "level": "deal/fund",
+  "basis": "Project Forge NDA materials (July 2026) filed with the Zoom with Grady and Jackson, 2026-08-03"
  }
 ]
