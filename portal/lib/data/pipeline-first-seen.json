@@ -1086,5 +1086,13 @@
   "firstSeen": "2026-07-26",
   "level": "deal/fund",
   "basis": "email Re: Vibe Capital Partners - Portuguese LMM buyout, with June 2026 update"
+ },
+ {
+  "firm": "Skyview",
+  "project": "Fund I",
+  "firmId": 447,
+  "firstSeen": "2026-10-22",
+  "level": "deal/fund",
+  "basis": "email 'Skyview Equity at McGuire Woods Next Week' with Fund I presentation (October 2026); met in Dallas 2026-10-28"
  }
 ]

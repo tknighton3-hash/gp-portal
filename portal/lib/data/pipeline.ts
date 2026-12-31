@@ -69,7 +69,7 @@ export async function readPipeline(v: Viewer): Promise<Pipeline> {
   rows = rows.map((r, i) => ({ r, i })).sort((a, b) => comparePriority(a.r[p], b.r[p]) || a.i - b.i).map((x) => x.r);
 
   // Excel stores dates as day numbers; show them as dates.
-  const d = columns.indexOf("Date");
+  const d = columns.findIndex((c) => /\bdate\b/i.test(c)); // "Date" or "Initial Review Date"
   if (d >= 0) for (const r of rows) if (typeof r[d] === "number") r[d] = excelDate(r[d] as number);
 
   // Link each firm to its GP page, and where the sheet has no date, use our
