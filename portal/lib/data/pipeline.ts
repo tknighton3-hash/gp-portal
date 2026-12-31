@@ -19,6 +19,9 @@ const SHEET = "Pipeline Summary";
 
 // Columns clients don't see: Trey's ratings and his candid comments. Take a
 // name out of this list to show that column to clients too.
+import { comparePriority } from "@/lib/pipeline-sort";
+export { comparePriority };
+
 export const CLIENT_HIDDEN_PIPELINE_COLUMNS = ["Priority", "Other"];
 
 export type PipelineCell = string | number | null;
@@ -122,15 +125,6 @@ async function clientVisibleFirms(): Promise<Set<number>> {
     for (const r of data ?? []) ids.add(r.id);
     if ((data ?? []).length < 1000) return ids;
   }
-}
-
-export function comparePriority(a: PipelineCell, b: PipelineCell): number {
-  const rank = (x: PipelineCell) => (typeof x === "number" ? 0 : x === null || x === "" ? 2 : 1);
-  const ra = rank(a), rb = rank(b);
-  if (ra !== rb) return ra - rb;
-  if (ra === 0) return (a as number) - (b as number);
-  if (ra === 1) return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
-  return 0;
 }
 
 function excelDate(n: number): string {
