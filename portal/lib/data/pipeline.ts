@@ -124,7 +124,7 @@ async function clientVisibleFirms(): Promise<Set<number>> {
   }
 }
 
-function comparePriority(a: PipelineCell, b: PipelineCell): number {
+export function comparePriority(a: PipelineCell, b: PipelineCell): number {
   const rank = (x: PipelineCell) => (typeof x === "number" ? 0 : x === null || x === "" ? 2 : 1);
   const ra = rank(a), rb = rank(b);
   if (ra !== rb) return ra - rb;
