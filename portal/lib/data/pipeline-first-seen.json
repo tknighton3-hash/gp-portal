@@ -1102,5 +1102,85 @@
   "firstSeen": "2026-08-03",
   "level": "deal/fund",
   "basis": "Project Forge NDA materials (July 2026) filed with the Zoom with Grady and Jackson, 2026-08-03"
+ },
+ {
+  "firm": "Menako",
+  "project": "TBD",
+  "firmId": 322,
+  "firstSeen": "2026-10-09",
+  "level": "deal/fund",
+  "basis": "email 'Project Benben - Menako Capital' (likely deal #2; Project Aero teaser was March 2026)"
+ },
+ {
+  "firm": "Prism Ridge",
+  "project": "Project Comply",
+  "firmId": 391,
+  "firstSeen": "2026-12-09",
+  "level": "deal/fund",
+  "basis": "Project Comply teaser filed with the call with Eli Crystal, 2026-12-09"
+ },
+ {
+  "firm": "Vegvisir",
+  "project": "Urdana",
+  "firmId": 509,
+  "firstSeen": "2026-04-11",
+  "level": "deal/fund",
+  "basis": "file Urdana Manifesto vF - April 2026.pdf"
+ },
+ {
+  "firm": "Barn Ridge",
+  "project": "Project Steven",
+  "firmId": 98,
+  "firstSeen": "2026-07-19",
+  "level": "deal/fund",
+  "basis": "file Project Steven - Teaser - vF (Jul-26).pdf"
+ },
+ {
+  "firm": "National Security Capital",
+  "project": "---",
+  "firmId": 336,
+  "firstSeen": "2025-10-03",
+  "level": "firm",
+  "basis": "note: first Zoom with Austin Libowitz"
+ },
+ {
+  "firm": "5CS",
+  "project": "Fund I",
+  "firmId": 27,
+  "firstSeen": "2026-12-08",
+  "level": "deal/fund",
+  "basis": "email 5CS Capital Partners - Dutch small-cap buyout fund, early access ahead of Jan 27 launch"
+ },
+ {
+  "firm": "Graham Allen",
+  "project": "Fund II",
+  "firmId": 238,
+  "firstSeen": "2026-10-22",
+  "level": "deal/fund",
+  "basis": "meeting with Lauren Carroll in Chicago; DFF II investor presentation (October 2026)"
+ },
+ {
+  "firm": "Arete",
+  "project": "Deal #1",
+  "firmId": 71,
+  "firstSeen": "2026-06-01",
+  "level": "deal/fund",
+  "basis": "Zoom with Zach Gonzales and Arete teaser (June 2026)"
+ },
+ {
+  "firm": "Hemlock",
+  "project": "Project Apex",
+  "firmId": 1814,
+  "firstSeen": "2026-05-12",
+  "level": "deal/fund",
+  "basis": "email 'Project Apex - Engineering Buy & Build, 3 deals under LOI' in the Second Bite folder"
+ },
+ {
+  "firm": "Level",
+  "project": "Project Magnolia",
+  "firmId": 303,
+  "firstSeen": "2026-06-18",
+  "level": "deal/fund",
+  "basis": "file LCP - Magnolia Overview Jun-26.pdf"
  }
 ]
