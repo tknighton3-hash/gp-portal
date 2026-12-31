@@ -1,0 +1,558 @@
+{
+ "3852": {
+  "city": "Seattle",
+  "source": "bio"
+ },
+ "3874": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "3969": {
+  "city": "Dallas",
+  "source": "email signature"
+ },
+ "3978": {
+  "city": "Denver",
+  "source": "notes"
+ },
+ "3979": {
+  "city": "Denver",
+  "source": "notes"
+ },
+ "4003": {
+  "city": "Los Angeles",
+  "source": "email signature"
+ },
+ "4017": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "4020": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "4034": {
+  "city": "Stockholm",
+  "source": "email signature"
+ },
+ "4043": {
+  "city": "Dallas",
+  "source": "bio"
+ },
+ "4082": {
+  "city": "Park City",
+  "source": "notes"
+ },
+ "4094": {
+  "city": "West Palm Beach",
+  "source": "bio"
+ },
+ "4207": {
+  "city": "Norfolk",
+  "source": "notes"
+ },
+ "4335": {
+  "city": "Palma",
+  "source": "email signature"
+ },
+ "4343": {
+  "city": "Jacksonville",
+  "source": "bio"
+ },
+ "4344": {
+  "city": "Jacksonville",
+  "source": "bio"
+ },
+ "4355": {
+  "city": "San Francisco",
+  "source": "email signature"
+ },
+ "4401": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "4455": {
+  "city": "Cleveland",
+  "source": "email signature"
+ },
+ "4458": {
+  "city": "Dallas",
+  "source": "email signature"
+ },
+ "4561": {
+  "city": "Dallas",
+  "source": "notes"
+ },
+ "4610": {
+  "city": "Austin",
+  "source": "bio"
+ },
+ "4616": {
+  "city": "Delray Beach",
+  "source": "bio"
+ },
+ "4634": {
+  "city": "Plano",
+  "source": "email signature"
+ },
+ "4645": {
+  "city": "Copenhagen",
+  "source": "bio"
+ },
+ "4677": {
+  "city": "London",
+  "source": "bio"
+ },
+ "4706": {
+  "city": "Los Angeles",
+  "source": "email signature"
+ },
+ "4710": {
+  "city": "San Diego",
+  "source": "bio"
+ },
+ "4717": {
+  "city": "London",
+  "source": "bio"
+ },
+ "4739": {
+  "city": "Washington, DC",
+  "source": "bio"
+ },
+ "4740": {
+  "city": "Santa Fe",
+  "source": "bio"
+ },
+ "4750": {
+  "city": "Jacksonville",
+  "source": "bio"
+ },
+ "4813": {
+  "city": "Miami",
+  "source": "email signature"
+ },
+ "4815": {
+  "city": "Anchorage",
+  "source": "notes"
+ },
+ "4852": {
+  "city": "Antwerpen",
+  "source": "email signature"
+ },
+ "4892": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "4921": {
+  "city": "Atlanta",
+  "source": "notes"
+ },
+ "5025": {
+  "city": "Stockholm",
+  "source": "notes"
+ },
+ "5033": {
+  "city": "Boston",
+  "source": "notes"
+ },
+ "5037": {
+  "city": "Charlotte",
+  "source": "bio"
+ },
+ "5067": {
+  "city": "Arlington",
+  "source": "bio"
+ },
+ "5106": {
+  "city": "Munich",
+  "source": "bio"
+ },
+ "5192": {
+  "city": "Warsaw",
+  "source": "bio"
+ },
+ "5201": {
+  "city": "Zug",
+  "source": "notes"
+ },
+ "5338": {
+  "city": "Denver",
+  "source": "notes"
+ },
+ "5343": {
+  "city": "Milan",
+  "source": "bio"
+ },
+ "5353": {
+  "city": "San Francisco",
+  "source": "notes"
+ },
+ "5382": {
+  "city": "Atlanta",
+  "source": "notes"
+ },
+ "5386": {
+  "city": "Denver",
+  "source": "notes"
+ },
+ "5475": {
+  "city": "Pittsburgh",
+  "source": "email signature"
+ },
+ "5494": {
+  "city": "Park City",
+  "source": "notes"
+ },
+ "5544": {
+  "city": "Miami",
+  "source": "bio"
+ },
+ "5554": {
+  "city": "Tampa",
+  "source": "bio"
+ },
+ "5599": {
+  "city": "Wellesley",
+  "source": "bio"
+ },
+ "5602": {
+  "city": "Washington, DC",
+  "source": "notes"
+ },
+ "5603": {
+  "city": "Washington, DC",
+  "source": "notes"
+ },
+ "5604": {
+  "city": "Washington, DC",
+  "source": "notes"
+ },
+ "5649": {
+  "city": "Nashville",
+  "source": "bio"
+ },
+ "5775": {
+  "city": "Los Angeles",
+  "source": "notes"
+ },
+ "5816": {
+  "city": "Raleigh",
+  "source": "email signature"
+ },
+ "5838": {
+  "city": "New York",
+  "source": "email signature"
+ },
+ "5849": {
+  "city": "London",
+  "source": "notes"
+ },
+ "5863": {
+  "city": "Austin",
+  "source": "notes"
+ },
+ "5864": {
+  "city": "San Francisco",
+  "source": "notes"
+ },
+ "5898": {
+  "city": "Atlanta",
+  "source": "notes"
+ },
+ "5899": {
+  "city": "Austin",
+  "source": "notes"
+ },
+ "5900": {
+  "city": "Chicago",
+  "source": "notes"
+ },
+ "5961": {
+  "city": "Austin",
+  "source": "email signature"
+ },
+ "5980": {
+  "city": "Raleigh",
+  "source": "email signature"
+ },
+ "5981": {
+  "city": "Amsterdam",
+  "source": "email signature"
+ },
+ "5988": {
+  "city": "San Diego",
+  "source": "bio"
+ },
+ "5998": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "6005": {
+  "city": "Los Angeles",
+  "source": "notes"
+ },
+ "6008": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "6011": {
+  "city": "Bucharest",
+  "source": "email signature"
+ },
+ "6026": {
+  "city": "Reno",
+  "source": "email signature"
+ },
+ "6056": {
+  "city": "Coral Gables",
+  "source": "bio"
+ },
+ "6101": {
+  "city": "Copenhagen",
+  "source": "bio"
+ },
+ "6126": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "6135": {
+  "city": "Amsterdam",
+  "source": "email signature"
+ },
+ "6137": {
+  "city": "Dallas",
+  "source": "notes"
+ },
+ "6250": {
+  "city": "Madrid",
+  "source": "bio"
+ },
+ "6294": {
+  "city": "Chicago",
+  "source": "email signature"
+ },
+ "6345": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "6386": {
+  "city": "Miami",
+  "source": "email signature"
+ },
+ "6390": {
+  "city": "Greensboro",
+  "source": "bio"
+ },
+ "6454": {
+  "city": "Barcelona",
+  "source": "bio"
+ },
+ "6534": {
+  "city": "Boston",
+  "source": "bio"
+ },
+ "6537": {
+  "city": "Boston",
+  "source": "bio"
+ },
+ "6542": {
+  "city": "Houston",
+  "source": "email signature"
+ },
+ "6549": {
+  "city": "Charlottesville",
+  "source": "bio"
+ },
+ "6562": {
+  "city": "Bethesda",
+  "source": "notes"
+ },
+ "6568": {
+  "city": "San Diego",
+  "source": "bio"
+ },
+ "6580": {
+  "city": "Nashville",
+  "source": "email signature"
+ },
+ "6598": {
+  "city": "Washington, DC",
+  "source": "bio"
+ },
+ "6609": {
+  "city": "Barcelona",
+  "source": "email signature"
+ },
+ "6630": {
+  "city": "Warsaw",
+  "source": "email signature"
+ },
+ "6636": {
+  "city": "San Francisco",
+  "source": "bio"
+ },
+ "6699": {
+  "city": "Zürich",
+  "source": "notes"
+ },
+ "6701": {
+  "city": "Austin",
+  "source": "bio"
+ },
+ "6774": {
+  "city": "New York",
+  "source": "email signature"
+ },
+ "6787": {
+  "city": "Menlo Park",
+  "source": "bio"
+ },
+ "6790": {
+  "city": "Menlo Park",
+  "source": "bio"
+ },
+ "6854": {
+  "city": "São Paulo",
+  "source": "email signature"
+ },
+ "6856": {
+  "city": "San Francisco",
+  "source": "bio"
+ },
+ "6883": {
+  "city": "San Diego",
+  "source": "email signature"
+ },
+ "6906": {
+  "city": "Nashville",
+  "source": "email signature"
+ },
+ "6915": {
+  "city": "Boston",
+  "source": "email signature"
+ },
+ "6928": {
+  "city": "Boston",
+  "source": "email signature"
+ },
+ "6931": {
+  "city": "Charlotte",
+  "source": "bio"
+ },
+ "6935": {
+  "city": "Dallas",
+  "source": "email signature"
+ },
+ "6942": {
+  "city": "San Francisco",
+  "source": "email signature"
+ },
+ "6957": {
+  "city": "Los Angeles",
+  "source": "bio"
+ },
+ "6959": {
+  "city": "Washington, DC",
+  "source": "bio"
+ },
+ "6977": {
+  "city": "London",
+  "source": "bio"
+ },
+ "6980": {
+  "city": "Boston",
+  "source": "bio"
+ },
+ "7028": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "7083": {
+  "city": "Seattle",
+  "source": "bio"
+ },
+ "7090": {
+  "city": "Chicago",
+  "source": "bio"
+ },
+ "7143": {
+  "city": "Bethesda",
+  "source": "bio"
+ },
+ "7144": {
+  "city": "Arlington",
+  "source": "bio"
+ },
+ "7147": {
+  "city": "Raleigh",
+  "source": "email signature"
+ },
+ "7243": {
+  "city": "Greenwich",
+  "source": "notes"
+ },
+ "7297": {
+  "city": "Boulder",
+  "source": "bio"
+ },
+ "7300": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "7324": {
+  "city": "Boston",
+  "source": "email signature"
+ },
+ "7393": {
+  "city": "Miami",
+  "source": "bio"
+ },
+ "7394": {
+  "city": "Miami",
+  "source": "bio"
+ },
+ "7395": {
+  "city": "Philadelphia",
+  "source": "bio"
+ },
+ "7406": {
+  "city": "Charlotte",
+  "source": "notes"
+ },
+ "7493": {
+  "city": "Austin",
+  "source": "email signature"
+ },
+ "7513": {
+  "city": "London",
+  "source": "email signature"
+ },
+ "7517": {
+  "city": "Los Angeles",
+  "source": "email signature"
+ },
+ "7530": {
+  "city": "Los Angeles",
+  "source": "notes"
+ },
+ "7570": {
+  "city": "San Francisco",
+  "source": "bio"
+ },
+ "7587": {
+  "city": "San Francisco",
+  "source": "email signature"
+ },
+ "7601": {
+  "city": "London",
+  "source": "bio"
+ },
+ "7607": {
+  "city": "Delray Beach",
+  "source": "bio"
+ },
+ "7665": {
+  "city": "New York",
+  "source": "email signature"
+ }
+}

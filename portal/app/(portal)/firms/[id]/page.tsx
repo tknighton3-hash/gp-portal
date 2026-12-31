@@ -81,7 +81,7 @@ export default async function FirmPage({ params }: PageProps<"/firms/[id]">) {
               <ul className="plain">
                 {people.map((p) => (
                   <li key={p.id} className="person">
-                    <span className="who-line"><strong>{p.name}</strong>{p.role && <span className="role"> · {p.role}</span>}</span>
+                    <span className="who-line"><strong>{p.name}</strong>{p.role && <span className="role"> · {p.role}</span>}{p.city && <span className="role"> · {p.city}</span>}</span>
                     <LinkedInLink href={p.linkedin_url} />
                   </li>
                 ))}
