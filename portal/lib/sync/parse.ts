@@ -54,9 +54,12 @@ export function fileFacts(relPath: string): FileFacts | null {
 }
 
 /** Firm name and pre-firm flag from a GP folder name, as scan.py does. */
-/** GP folders that aren't GPs (Trey: "Acanthus is a placement agent, not a GP"). The sync skips them. */
-const NOT_GP_FOLDERS = new Set(["PE Prelim DD/Acanthus"].map((p) => p.normalize("NFC").toLowerCase()));
-export const isNotGpFolder = (firmPath: string) => NOT_GP_FOLDERS.has(firmPath.normalize("NFC").toLowerCase());
+/** GP folders that aren't GPs (Trey: "Acanthus is a placement agent, not a GP"). The sync skips them,
+ *  and any folder Trey marks "(placement agent)" in its name. */
+export const isNotGpFolder = (firmPath: string) => {
+  const folder = (firmPath.split("/")[1] ?? "").normalize("NFC").toLowerCase().trim();
+  return /\bplacement agent\b/.test(folder) || folder === "acanthus" || folder.startsWith("acanthus ");
+};
 
 export function firmFromFolder(folder: string): { name: string; isPreFirm: boolean } {
   const n = folder.trim();
