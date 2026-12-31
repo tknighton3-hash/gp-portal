@@ -110,3 +110,21 @@ tr.muted-row td { opacity: .55; }
 .yes { color: var(--vc); font-weight: 600; }
 main.page { max-width: 1320px; }
 .topbar-inner { max-width: 1320px; }
+
+/* Pipeline column menus (Excel-style sort and filter) */
+.colmenu-btn { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+.colmenu-btn:hover, .colmenu-btn[aria-expanded="true"] { color: var(--ink); }
+.colmenu-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.colmenu-caret { opacity: .6; }
+.colmenu-active { color: var(--vc); }
+.colmenu { position: fixed; z-index: 50; width: 280px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.15); padding: .75rem; font-size: .85rem; text-transform: none; letter-spacing: normal; }
+.colmenu-title { font-weight: 600; text-align: center; margin-bottom: .4rem; }
+.colmenu-label { font-weight: 600; margin: .5rem 0 .3rem; }
+.colmenu-row { display: flex; gap: .4rem; margin-top: .4rem; }
+.colmenu-row button { flex: 1; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: #f4f4f1; cursor: pointer; font: inherit; }
+.colmenu-row button.on { background: #e4e4de; font-weight: 600; }
+.colmenu-row button:disabled { opacity: .45; cursor: default; }
+.colmenu input[type="search"] { width: 100%; box-sizing: border-box; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.colmenu-list { max-height: 240px; overflow-y: auto; margin-top: .4rem; display: flex; flex-direction: column; gap: .2rem; }
+.colmenu-list label { display: flex; gap: .4rem; align-items: center; cursor: pointer; }
+button.linkish { all: unset; cursor: pointer; color: var(--brand); text-decoration: underline; }
