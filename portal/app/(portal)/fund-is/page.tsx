@@ -9,8 +9,8 @@ const SHEET = "Big Recent Fund I's";
 
 export default async function BigFundIsPage() {
   const v = await requireViewer();
-  // Clients see every column here, Priority included so they can filter by it; only the key's wording stays admin-only.
-  const p = await readPipeline(v, SHEET, []);
+  // Clients see every column here, and this sheet's own priority key (Trey's call).
+  const p = await readPipeline(v, SHEET, [], true);
   return (
     <>
       <h1>Big recent Fund Is</h1>

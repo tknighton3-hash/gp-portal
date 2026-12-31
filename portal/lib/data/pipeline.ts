@@ -42,8 +42,9 @@ export type Pipeline = {
 export async function readPipeline(
   v: Viewer,
   sheet: string = SHEET,
-  // Columns clients don't see on this sheet. The priority key is never shown to clients.
+  // Columns clients don't see on this sheet.
   clientHidden: string[] = CLIENT_HIDDEN_PIPELINE_COLUMNS,
+  keyForClients = false, // show the sheet's priority key to clients too
 ): Promise<Pipeline> {
   const path = (process.env.PIPELINE_WORKBOOK_PATH || DEFAULT_PATH).split("/").map(encodeURIComponent).join("/");
   const auth = { authorization: `Bearer ${await graphToken()}` };
@@ -106,7 +107,7 @@ export async function readPipeline(
     return {
       columns: columns.filter((_, i) => keep[i]),
       rows: out.map((r) => ({ ...r, cells: r.cells.filter((_, i) => keep[i]) })),
-      key: [],
+      key: keyForClients ? key : [],
       updatedAt,
     };
   }
