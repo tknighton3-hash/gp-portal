@@ -43,7 +43,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
     <>
       <h1>Pipeline summary</h1>
       <p className="muted">
-        Deals and funds in our pipeline, {sort ? <>sorted by {sort.toLowerCase()} (<Link href="/pipeline">back to priority order</Link>)</> : <>sorted by priority{v.kind === "admin" ? "" : " (highest first)"}</>}. Click a column heading to sort by it.
+        Deals and funds in our pipeline, {sort ? <>sorted by {sort.toLowerCase()} (<Link href="/pipeline">back to priority order</Link>)</> : <>sorted by priority{v.kind === "admin" ? "" : " (highest first)"}</>}. GPE will be building out a more detailed pipeline during January and February. Click a column heading to sort by it.
         {p.updatedAt && <> Updated {date(p.updatedAt)}.</>}
       </p>
       {p.key.length > 0 && (
