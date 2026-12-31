@@ -1070,5 +1070,21 @@
   "firstSeen": "2026-09-01",
   "level": "deal/fund",
   "basis": "file 3iM Equity Partners LP Presentation - September 2026.pdf; Stockholm meeting 2026-10-02"
+ },
+ {
+  "firm": "Sophora",
+  "project": "Fund II",
+  "firmId": 453,
+  "firstSeen": "2025-06-17",
+  "level": "deal/fund",
+  "basis": "file Sophora Investor Presentation (Jun-25).pdf; Fund II data room July 2025"
+ },
+ {
+  "firm": "Vibe",
+  "project": "Fund I",
+  "firmId": 518,
+  "firstSeen": "2026-07-26",
+  "level": "deal/fund",
+  "basis": "email Re: Vibe Capital Partners - Portuguese LMM buyout, with June 2026 update"
  }
 ]
