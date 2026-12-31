@@ -21,6 +21,10 @@ export function countryName(cc: string): string {
   }
 }
 
+// Retired or reserved codes that share a display name with the current one
+// (France is FR, not FX; the United Kingdom is GB, not UK).
+const OLD_CODES = new Set(["AN", "BU", "CS", "DD", "DY", "FX", "HV", "NH", "RH", "SU", "TP", "UK", "VD", "YD", "YU", "ZR"]);
+
 let byName: Map<string, string> | null = null;
 /** ISO code for a country name as typed in the admin ("UK", "United Kingdom", "USA"). */
 export function countryCode(name: string | null | undefined): string | null {
@@ -30,11 +34,11 @@ export function countryCode(name: string | null | undefined): string | null {
     for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
       const cc = String.fromCharCode(a, b);
       const n = names.of(cc);
-      if (n && n !== cc) byName.set(n.toLowerCase(), cc);
+      if (n && n !== cc && !OLD_CODES.has(cc)) byName.set(n.toLowerCase(), cc);
     }
     for (const [k, v] of Object.entries({ usa: "US", "u.s.": "US", us: "US", "united states of america": "US", uk: "GB", "u.k.": "GB", england: "GB", scotland: "GB", "czech republic": "CZ", holland: "NL", "south korea": "KR", korea: "KR", uae: "AE" })) byName.set(k, v);
   }
   const s = name.trim().toLowerCase();
-  if (/^[a-z]{2}$/.test(s) && names.of(s.toUpperCase()) !== s.toUpperCase()) return s.toUpperCase();
+  if (/^[a-z]{2}$/.test(s) && !OLD_CODES.has(s.toUpperCase()) && names.of(s.toUpperCase()) !== s.toUpperCase()) return s.toUpperCase();
   return byName.get(s) ?? null;
 }
