@@ -12,10 +12,10 @@ export default function Header({ viewer }: { viewer: Viewer }) {
           <Link href="/">Overview</Link>
           <Link href="/firms">GPs</Link>
           <Link href="/pipeline">Pipeline</Link>
+          <Link href="/travel">TK Travel</Link>
           <Link href="/updates">Updates</Link>
           <Link href="/map">Map</Link>
           <Link href="/fund-is">Big Fund Is</Link>
-          <Link href="/travel">Travel</Link>
           {viewer.kind === "admin" && <Link href="/admin" style={{ color: "var(--accent)" }}>Admin</Link>}
         </nav>
         <div className="spacer" />
