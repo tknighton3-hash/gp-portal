@@ -38,26 +38,34 @@ export type Pipeline = {
   updatedAt: string | null;
 };
 
-export async function readPipeline(v: Viewer): Promise<Pipeline> {
+/** Reads one sheet of the workbook: "Pipeline Summary" by default, or "Big Recent Fund I's". */
+export async function readPipeline(
+  v: Viewer,
+  sheet: string = SHEET,
+  // Columns clients don't see on this sheet. The priority key is never shown to clients.
+  clientHidden: string[] = CLIENT_HIDDEN_PIPELINE_COLUMNS,
+): Promise<Pipeline> {
   const path = (process.env.PIPELINE_WORKBOOK_PATH || DEFAULT_PATH).split("/").map(encodeURIComponent).join("/");
   const auth = { authorization: `Bearer ${await graphToken()}` };
   const meta = await fetch(`${GRAPH}/${drivePrefix()}/root:/${path}?$select=lastModifiedDateTime`, { headers: auth, cache: "no-store" });
   const res = await fetch(`${GRAPH}/${drivePrefix()}/root:/${path}:/content`, { headers: auth, cache: "no-store" });
   if (!res.ok) throw new Error(`Couldn't read the pipeline workbook from OneDrive (${res.status})`);
-  const grid = readSheet(new Uint8Array(await res.arrayBuffer()), SHEET);
+  const grid = readSheet(new Uint8Array(await res.arrayBuffer()), sheet);
 
-  // The table starts at the row with "Priority" and "Project"; the key sits above it.
-  const head = grid.findIndex((r) => r.includes("Priority") && r.includes("Project"));
-  if (head < 0) throw new Error(`The "${SHEET}" sheet has no header row with Priority and Project`);
+  // The table starts at the row with "Priority" and "Project" (or "Firm"); the key sits above it.
+  const head = grid.findIndex((r) => r.includes("Priority") && (r.includes("Project") || r.includes("Firm")));
+  if (head < 0) throw new Error(`The "${sheet}" sheet has no header row with Priority and Project`);
   const first = grid[head].findIndex((c) => c !== null && c !== "");
   const last = grid[head].length - 1 - [...grid[head]].reverse().findIndex((c) => c !== null && c !== "");
   const prioCol = grid[head].indexOf("Priority");
-  const columns = grid[head].slice(first, last + 1).map((c) => String(c ?? "").trim());
+  const columns = grid[head].slice(first, last + 1).map((c) => String(c ?? "").trim().replace(/\s+/g, " "));
   // The firm names sit right after Priority. If that heading was overtyped in the sheet, keep calling it Firm.
   if (!columns.includes("Firm") && columns[prioCol - first + 1] !== undefined) columns[prioCol - first + 1] = "Firm";
 
   const key = grid.slice(0, head)
-    .map((r) => ({ label: String(r[prioCol] ?? "").trim(), meaning: String(r[prioCol + 1] ?? "").trim() }))
+    // Each key row is a label then its meaning, wherever they sit; the "Key" heading cell is skipped.
+    .map((r) => r.map((c) => String(c ?? "").trim()).filter((c) => c && c.toLowerCase() !== "key"))
+    .map((c) => ({ label: c[0] ?? "", meaning: c[1] ?? "" }))
     .filter((k) => k.label && k.meaning);
 
   let rows = grid.slice(head + 1)
@@ -94,11 +102,11 @@ export async function readPipeline(v: Viewer): Promise<Pipeline> {
 
   const updatedAt = meta.ok ? ((await meta.json()) as { lastModifiedDateTime?: string }).lastModifiedDateTime ?? null : null;
   if (v.kind === "client") {
-    const keep = columns.map((c) => !CLIENT_HIDDEN_PIPELINE_COLUMNS.includes(c));
+    const keep = columns.map((c) => !clientHidden.includes(c));
     return {
       columns: columns.filter((_, i) => keep[i]),
       rows: out.map((r) => ({ ...r, cells: r.cells.filter((_, i) => keep[i]) })),
-      key: CLIENT_HIDDEN_PIPELINE_COLUMNS.includes("Priority") ? [] : key,
+      key: [],
       updatedAt,
     };
   }

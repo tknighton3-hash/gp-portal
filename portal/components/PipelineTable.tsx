@@ -13,7 +13,16 @@ export type PipelineTableRow = {
 
 const BLANKS = "(Blanks)";
 /** Columns that get the Excel-style sort and filter menu. The rest sort on click. */
-const MENU_COLUMNS = new Set(["Priority", "Region", "Location", "Category", "Sector", "Agent", "Status"]);
+const DEFAULT_MENU_COLUMNS = ["Priority", "Region", "Location", "Category", "Sector", "Agent", "Status"];
+const DEFAULT_BREAKDOWNS = ["Category", "Region"];
+
+/** A web address from the sheet as a link: LinkedIn profiles say "LinkedIn", others show the site. Only http(s). */
+function UrlCell({ url }: { url: string }) {
+  let host: string | null = null;
+  try { const u = new URL(url); if (u.protocol === "https:" || u.protocol === "http:") host = u.hostname.replace(/^www\./, ""); } catch { /* not a web address */ }
+  if (host === null) return <>{url}</>;
+  return <a href={url} target="_blank" rel="noopener noreferrer" title={url}>{host.endsWith("linkedin.com") ? "LinkedIn" : host}</a>;
+}
 
 function shortDate(d: string): string {
   const dt = new Date(d.length === 10 ? d + "T00:00:00Z" : d);
@@ -29,7 +38,10 @@ function filterValue(c: PipelineCell, isDate: boolean): string {
 
 type Sort = { col: number; dir: "asc" | "desc" } | null;
 
-export default function PipelineTable({ columns, rows }: { columns: string[]; rows: PipelineTableRow[] }) {
+export default function PipelineTable({ columns, rows, menuColumns = DEFAULT_MENU_COLUMNS, breakdowns = DEFAULT_BREAKDOWNS }: {
+  columns: string[]; rows: PipelineTableRow[]; menuColumns?: string[]; breakdowns?: string[];
+}) {
+  const MENU_COLUMNS = new Set(menuColumns);
   const firm = columns.indexOf("Firm");
   const dateCol = columns.findIndex((c) => /\bdate\b/i.test(c)); // "Date" or "Initial Review Date"
   const [sort, setSort] = useState<Sort>(null);
@@ -77,7 +89,7 @@ export default function PipelineTable({ columns, rows }: { columns: string[]; ro
         {sort && <button type="button" className="linkish" onClick={() => setSort(null)}>Back to priority order</button>}
       </p>
       <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", margin: ".25rem 0 1rem" }}>
-        {["Category", "Region"].map((name) => {
+        {breakdowns.map((name) => {
           const b = breakdown(name);
           if (!b) return null;
           return (
@@ -150,7 +162,9 @@ export default function PipelineTable({ columns, rows }: { columns: string[]; ro
                     {j === firm && r.firmId ? <Link href={`/firms/${r.firmId}`}><strong>{c}</strong></Link>
                       : j === firm ? <strong>{c}</strong>
                       : j === dateCol && c ? <span title={r.dateBasis ?? undefined}>{shortDate(String(c))}{r.dateEstimate && <span className="muted"> est.{r.dateEstimate === "firm" ? " (GP)" : ""}</span>}</span>
-                      : c === null || c === "" ? <span className="muted">—</span> : String(c)}
+                      : c === null || c === "" ? <span className="muted">—</span>
+                      : typeof c === "string" && /^https?:\/\//i.test(c.trim()) ? <UrlCell url={c.trim()} />
+                      : String(c)}
                   </td>
                 ))}
               </tr>
