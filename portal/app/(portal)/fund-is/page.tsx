@@ -34,7 +34,7 @@ export default async function BigFundIsPage() {
         columns={p.columns}
         rows={p.rows}
         menuColumns={["Priority", "Region", "Strategy", "Agent"]}
-        breakdowns={["Region", "Strategy"]}
+        breakdowns={[]}
       />
     </>
   );
