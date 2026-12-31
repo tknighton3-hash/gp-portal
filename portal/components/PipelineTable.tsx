@@ -51,6 +51,20 @@ export default function PipelineTable({ columns, rows }: { columns: string[]; ro
   }, [rows, filters, sort, columns, dateCol]);
 
   const anyFilter = Object.keys(filters).length > 0;
+  // Counts and shares of the rows shown, for the breakdown cards.
+  const breakdown = (name: string) => {
+    const i = columns.indexOf(name);
+    if (i < 0) return null;
+    // Grouped ignoring case, so "Holdco" and "HoldCo" count together under the first spelling seen.
+    const counts = new Map<string, [string, number]>();
+    for (const r of shown) {
+      const v = isBlank(r.cells[i]) ? "Blank" : String(r.cells[i]).trim();
+      const k = v.toLowerCase();
+      const c = counts.get(k);
+      counts.set(k, c ? [c[0], c[1] + 1] : [v, 1]);
+    }
+    return [...counts.values()].sort((a, b) => (a[0] === "Blank" ? 1 : b[0] === "Blank" ? -1 : b[1] - a[1] || a[0].localeCompare(b[0])));
+  };
   const arrow = (i: number) => sort?.col === i
     ? <span aria-label={sort.dir === "asc" ? "sorted ascending" : "sorted descending"}>{sort.dir === "asc" ? " ↑" : " ↓"}</span>
     : null;
@@ -62,6 +76,29 @@ export default function PipelineTable({ columns, rows }: { columns: string[]; ro
         {anyFilter && <button type="button" className="linkish" onClick={() => setFilters({})}>Clear all filters</button>}
         {sort && <button type="button" className="linkish" onClick={() => setSort(null)}>Back to priority order</button>}
       </p>
+      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", margin: ".25rem 0 1rem" }}>
+        {["Category", "Region"].map((name) => {
+          const b = breakdown(name);
+          if (!b) return null;
+          return (
+            <div key={name} className="card" style={{ padding: ".6rem .9rem", minWidth: 220 }}>
+              <div className="muted small" style={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: ".04em", marginBottom: ".3rem" }}>By {name.toLowerCase()}</div>
+              <table className="plain small">
+                <tbody>
+                  {b.map(([v, n]) => (
+                    <tr key={v}>
+                      <td style={{ paddingRight: "1rem" }}>{v === "Blank" ? <span className="muted">Blank</span> : v}</td>
+                      <td style={{ textAlign: "right", paddingRight: ".75rem", fontVariantNumeric: "tabular-nums" }}>{n}</td>
+                      <td className="muted" style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{shown.length ? Math.round((100 * n) / shown.length) : 0}%</td>
+                    </tr>
+                  ))}
+                  <tr><td style={{ paddingRight: "1rem", fontWeight: 600 }}>Total</td><td style={{ textAlign: "right", paddingRight: ".75rem", fontWeight: 600 }}>{shown.length}</td><td /></tr>
+                </tbody>
+              </table>
+            </div>
+          );
+        })}
+      </div>
       <div style={{ overflowX: "auto" }}>
         <table className="list">
           <thead>
