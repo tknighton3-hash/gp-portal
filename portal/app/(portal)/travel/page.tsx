@@ -1,28 +1,45 @@
 import { requireViewer } from "@/lib/viewer";
 import { readTravel } from "@/lib/data/travel";
 import { date } from "@/lib/format";
+import { db } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
+/** Temporary: records how the last visit went, so a failure on the live site can be diagnosed. */
+async function note(status: object) {
+  try {
+    const body = JSON.stringify({ at: new Date().toISOString(), ...status });
+    await db().storage.from("portal-data").upload("debug/travel-last.json", body, { upsert: true, contentType: "application/json" });
+  } catch { /* diagnostics only */ }
+}
+
 export default async function TravelPage() {
   const v = await requireViewer();
-  let t: Awaited<ReturnType<typeof readTravel>>;
+  let t: Awaited<ReturnType<typeof readTravel>> | null = null;
+  let failure: string | null = null;
+  let updated = "";
   try {
     t = await readTravel();
+    updated = t.updatedAt ? ` Updated ${date(t.updatedAt)}.` : "";
+    await note({ ok: true, blocks: t.blocks.length, updatedAt: t.updatedAt });
   } catch (e) {
     console.error("TK Travel failed to load", e);
+    failure = String((e as Error)?.message ?? e);
+    await note({ ok: false, error: String((e as Error)?.stack ?? e) });
+  }
+  if (!t) {
     return (
       <>
         <h1>TK travel</h1>
         <p className="muted">The travel schedule couldn&apos;t be loaded right now. Please try again shortly.</p>
-        {v.kind === "admin" && <p className="small"><strong>Admin detail:</strong> {String((e as Error)?.message ?? e)}</p>}
+        {v.kind === "admin" && <p className="small"><strong>Admin detail:</strong> {failure}</p>}
       </>
     );
   }
   return (
     <>
       <h1>TK travel</h1>
-      <p className="muted">Where we plan to be, and when.{t.updatedAt && <> Updated {date(t.updatedAt)}.</>}</p>
+      <p className="muted">Where we plan to be, and when.{updated}</p>
       {t.blocks.map((b, i) =>
         b.kind === "note" ? (
           <p key={i}><strong>{b.text.replace(/^\*/, "")}</strong></p>
