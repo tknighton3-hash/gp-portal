@@ -48,11 +48,18 @@ export default async function TravelPage() {
             {b.title && <h2>{b.title}</h2>}
             <div className="card" style={{ overflowX: "auto" }}>
               <table>
-                <thead><tr>{b.columns.map((c, j) => <th key={j}>{c}</th>)}</tr></thead>
+                <thead><tr>{b.columns.map((c, j) => <th key={j} style={{ paddingRight: "2rem" }}>{c}</th>)}</tr></thead>
                 <tbody>
-                  {b.rows.map((r, k) => (
-                    <tr key={k}>{r.map((c, j) => <td key={j} style={{ whiteSpace: j === 0 ? "nowrap" : "pre-line" }}>{c}</td>)}</tr>
-                  ))}
+                  {b.rows.map((r, k) => {
+                    const total = /^total\b/i.test(r[0] ?? ""); // the "Total Annual Travel" line stands apart
+                    return (
+                      <tr key={k} style={total ? { fontWeight: 600 } : undefined}>
+                        {r.map((c, j) => (
+                          <td key={j} style={{ whiteSpace: j === 0 ? "nowrap" : "pre-line", paddingRight: "2rem", paddingTop: total ? ".75rem" : undefined, borderTop: total ? "2px solid var(--line)" : undefined }}>{c}</td>
+                        ))}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
