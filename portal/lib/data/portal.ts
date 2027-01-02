@@ -54,11 +54,51 @@ async function notesSavedAt(v: Viewer, firmIds?: number[]): Promise<Map<number, 
   }
 }
 
-type FirmRowWithNotes = FirmListRow & { notes_saved_at: string | null };
+type FirmRowWithNotes = FirmListRow & { notes_saved_at: string | null; first_meeting: string | null };
+
+/**
+ * First GPE meeting per GP, by the same rules as the last one: the earliest dated
+ * meeting line in the Word notes (moved to the nearest Outlook meeting with that GP
+ * within 7 days, since the calendar confirms dates) or the earliest calendar meeting,
+ * whichever is earlier. The calendar goes back to June 2023.
+ */
+async function firstMeetings(ids: number[]): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  if (!ids.length) return out;
+  const today = new Date().toISOString().slice(0, 10);
+  const [notes, cal] = await Promise.all([
+    db().from("interactions").select("firm_id, occurred_on").eq("kind", "meeting").in("firm_id", ids).lte("occurred_on", today).not("occurred_on", "is", null),
+    db().from("calendar_meetings").select("firm_ids, occurred_on").overlaps("firm_ids", ids).lte("occurred_on", today),
+  ]);
+  if (notes.error) throw notes.error;
+  if (cal.error) throw cal.error;
+  const calBy = new Map<number, string[]>();
+  for (const m of cal.data ?? []) for (const id of (m.firm_ids as number[]) ?? []) {
+    if (ids.includes(id)) calBy.set(id, [...(calBy.get(id) ?? []), m.occurred_on as string]);
+  }
+  const noteFirst = new Map<number, string>();
+  for (const n of notes.data ?? []) {
+    const cur = noteFirst.get(n.firm_id);
+    if (!cur || n.occurred_on < cur) noteFirst.set(n.firm_id, n.occurred_on);
+  }
+  const days = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+  for (const id of ids) {
+    const cals = calBy.get(id) ?? [];
+    let note = noteFirst.get(id) ?? null;
+    if (note) {
+      const near = cals.filter((c) => days(c, note!) <= 7).sort((a, b) => days(a, note!) - days(b, note!))[0];
+      if (near) note = near;
+    }
+    const first = [note, ...cals].filter((d): d is string => !!d).sort()[0];
+    if (first) out.set(id, first);
+  }
+  return out;
+}
 
 async function withNotesSaved(v: Viewer, rows: FirmListRow[]): Promise<FirmRowWithNotes[]> {
-  const saved = await notesSavedAt(v, rows.map((r) => r.id));
-  return rows.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
+  const ids = rows.map((r) => r.id);
+  const [saved, first] = await Promise.all([notesSavedAt(v, ids), firstMeetings(ids)]);
+  return rows.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null, first_meeting: first.get(r.id) ?? null }));
 }
 
 /** The GPs list. Sorted by when notes were last saved unless sort is "meeting" or "name". */
@@ -96,9 +136,12 @@ export async function listFirms(v: Viewer, f: FirmFilters) {
     if ((data ?? []).length < 1000) break;
   }
   const saved = await notesSavedAt(v);
-  const rows: FirmRowWithNotes[] = all.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
+  const rows = all.map((r) => ({ ...r, notes_saved_at: saved.get(r.id) ?? null }));
   rows.sort((a, b) => (b.notes_saved_at ?? "").localeCompare(a.notes_saved_at ?? ""));
-  return { firms: rows.slice((page - 1) * PAGE, page * PAGE), total: rows.length, page, pageSize: PAGE };
+  const shown = rows.slice((page - 1) * PAGE, page * PAGE);
+  const first = await firstMeetings(shown.map((r) => r.id));
+  const firms: FirmRowWithNotes[] = shown.map((r) => ({ ...r, first_meeting: first.get(r.id) ?? null }));
+  return { firms, total: rows.length, page, pageSize: PAGE };
 }
 
 /** GPs GPE met most recently (Word-note meeting lines and the Outlook calendar). */

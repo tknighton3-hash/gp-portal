@@ -54,7 +54,7 @@ export default async function TravelPage() {
             {b.title && <h2>{b.title}</h2>}
             <div className="card" style={{ overflowX: "auto" }}>
               {/* Same column widths in every table, so they line up down the page. */}
-              <table style={{ width: "100%", tableLayout: "fixed" }}>
+              <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse" }}>
                 <colgroup>{b.columns.map((_, j) => <col key={j} style={{ width: colWidth(j, b.columns.length) }} />)}</colgroup>
                 <thead><tr>{b.columns.map((c, j) => <th key={j} style={{ paddingRight: "2rem", textAlign: "left" }}>{c}</th>)}</tr></thead>
                 <tbody>
@@ -63,7 +63,7 @@ export default async function TravelPage() {
                     return (
                       <tr key={k} style={total ? { fontWeight: 600 } : undefined}>
                         {r.map((c, j) => (
-                          <td key={j} style={{ whiteSpace: "pre-line", paddingRight: "2rem", paddingTop: total ? ".75rem" : undefined, borderTop: total ? "2px solid var(--line)" : undefined }}>{c}</td>
+                          <td key={j} style={{ whiteSpace: "pre-line", paddingRight: "2rem", paddingTop: total ? ".75rem" : undefined, borderTop: total ? "2px solid var(--line)" : k > 0 ? "1px dotted var(--line)" : undefined }}>{c}</td>
                         ))}
                       </tr>
                     );
