@@ -1182,5 +1182,85 @@
   "firstSeen": "2026-06-18",
   "level": "deal/fund",
   "basis": "file LCP - Magnolia Overview Jun-26.pdf"
+ },
+ {
+  "firm": "RK Capital",
+  "project": "RD Mathis",
+  "firmId": 399,
+  "firstSeen": "2026-05-24",
+  "level": "deal/fund",
+  "basis": "file RK Capital Partners - RD Mathis Company Investment Memo vF.pdf"
+ },
+ {
+  "firm": "Tenet (Europe)",
+  "project": "",
+  "firmId": 796,
+  "firstSeen": "2025-04-27",
+  "level": "deal/fund",
+  "basis": "file 202504 Tenet Deck vs.pdf"
+ },
+ {
+  "firm": "Ironleaf",
+  "project": "Fund I",
+  "firmId": 273,
+  "firstSeen": "2026-12-04",
+  "level": "deal/fund",
+  "basis": "file Ironleaf Capital - Investor Presentation (Fall 2026).pdf; meeting with Piper 2026-12-04"
+ },
+ {
+  "firm": "Midway Growth",
+  "project": "Fund I",
+  "firmId": 326,
+  "firstSeen": "2026-01-16",
+  "level": "deal/fund",
+  "basis": "file Midway GP Overview_v(01.16.2026).pdf; coffee in SF 2026-01-16"
+ },
+ {
+  "firm": "Dawn Patrol",
+  "project": "Project Marlin",
+  "firmId": 2150,
+  "firstSeen": "2026-07-27",
+  "level": "deal/fund",
+  "basis": "file Project Marlin - Transaction Overview (July 2026).pdf"
+ },
+ {
+  "firm": "Fruition Partners",
+  "project": "Project Tabernash",
+  "firmId": 226,
+  "firstSeen": "2026-05-11",
+  "level": "deal/fund",
+  "basis": "file Project Tabernash - Teaser v.F_2Q26.pdf; Zoom 2026-05-11"
+ },
+ {
+  "firm": "Arcventis",
+  "project": "Fund I",
+  "firmId": 68,
+  "firstSeen": "2026-05-19",
+  "level": "deal/fund",
+  "basis": "file Arcventis Health Partners Presentation May 2026.pdf"
+ },
+ {
+  "firm": "First Harbor",
+  "project": "---",
+  "firmId": 218,
+  "firstSeen": "2025-06-19",
+  "level": "firm",
+  "basis": "file First Harbor Introduction.pdf; first Zoom 2025-07-23"
+ },
+ {
+  "firm": "Ford House",
+  "project": "---",
+  "firmId": null,
+  "firstSeen": null,
+  "level": null,
+  "basis": "no files or meetings found"
+ },
+ {
+  "firm": "MonCap",
+  "project": "---",
+  "firmId": 329,
+  "firstSeen": "2026-05-10",
+  "level": "firm",
+  "basis": "intro email 'Re: Introduction || GPE <—> MonCap' 2026-05-10"
  }
 ]
