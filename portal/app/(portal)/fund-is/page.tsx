@@ -36,6 +36,7 @@ export default async function BigFundIsPage() {
         rows={p.rows}
         menuColumns={["Priority", "Region", "Strategy", "Agent"]}
         breakdowns={[]}
+        noWrapColumns={["Type", "Launch Year"]}
       />
     </>
   );

@@ -38,9 +38,11 @@ function filterValue(c: PipelineCell, isDate: boolean): string {
 
 type Sort = { col: number; dir: "asc" | "desc" } | null;
 
-export default function PipelineTable({ columns, rows, menuColumns = DEFAULT_MENU_COLUMNS, breakdowns = DEFAULT_BREAKDOWNS }: {
+export default function PipelineTable({ columns, rows, menuColumns = DEFAULT_MENU_COLUMNS, breakdowns = DEFAULT_BREAKDOWNS, noWrapColumns = [] }: {
   columns: string[]; rows: PipelineTableRow[]; menuColumns?: string[]; breakdowns?: string[];
+  noWrapColumns?: string[]; // short values kept on one line, e.g. "Fund I"
 }) {
+  const noWrap = new Set(noWrapColumns);
   const MENU_COLUMNS = new Set(menuColumns);
   const firm = columns.indexOf("Firm");
   const dateCol = columns.findIndex((c) => /\bdate\b/i.test(c)); // "Date" or "Initial Review Date"
@@ -158,7 +160,7 @@ export default function PipelineTable({ columns, rows, menuColumns = DEFAULT_MEN
             {shown.map((r, i) => (
               <tr key={i}>
                 {r.cells.map((c, j) => (
-                  <td key={j} className="small" style={j === dateCol ? { whiteSpace: "nowrap" } : undefined}>
+                  <td key={j} className="small" style={j === dateCol || noWrap.has(columns[j]) ? { whiteSpace: "nowrap" } : undefined}>
                     {j === firm && r.firmId ? <Link href={`/firms/${r.firmId}`}><strong>{c}</strong></Link>
                       : j === firm ? <strong>{c}</strong>
                       : j === dateCol && c ? <span title={r.dateBasis ?? undefined}>{shortDate(String(c))}{r.dateEstimate && <span className="muted"> est.{r.dateEstimate === "firm" ? " (GP)" : ""}</span>}</span>
