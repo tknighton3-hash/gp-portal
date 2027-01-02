@@ -5,6 +5,7 @@ import { openDocument, readAll, safeRelative } from "@/lib/docs/source";
 import { aiConfigured, extractFirm } from "@/lib/sync/extract";
 import { DeltaResetError, firstDeltaUrl, getDeltaPage, listTree, type DriveItem } from "@/lib/sync/graph";
 import { fileFacts, firmFromFolder, isNotGpFolder, parseEmail, parseNote, TOP_FOLDERS } from "@/lib/sync/parse";
+import { FOLDER_ALIASES } from "@/lib/sync/folder-aliases";
 
 /**
  * Hourly OneDrive sync.
@@ -102,6 +103,7 @@ class Mirror {
   docsByItem = new Map<string, Doc>();
   docsByPath = new Map<string, Doc>();
   firmsByPath = new Map<string, Firm>();
+  aliasPaths = new Set<string>(); // keys of firmsByPath that are merged folders (see FOLDER_ALIASES)
   queue = new Map<number, string>();
   pending = new Map<string, DriveItem>();
   pathCache = new Map<string, string | null>();
@@ -127,6 +129,11 @@ class Mirror {
     }
     for (const d of docs) this.indexDoc(d);
     for (const f of firms) this.firmsByPath.set(nfc(f.folder_path), f);
+    // Merged folders point at the GP they were merged into.
+    for (const [from, to] of Object.entries(FOLDER_ALIASES)) {
+      const target = this.firmsByPath.get(nfc(to));
+      if (target && !this.firmsByPath.has(nfc(from))) { this.firmsByPath.set(nfc(from), target); this.aliasPaths.add(nfc(from)); }
+    }
     for (const p of pending) this.pending.set(p.id, p.item);
   }
 
@@ -165,7 +172,8 @@ class Mirror {
     const key = nfc(firmPath);
     const existing = this.firmsByPath.get(key);
     if (existing) {
-      if (folderId && existing.onedrive_id !== folderId) {
+      // A merged folder keeps pointing at its GP; the GP's own folder id stays as it is.
+      if (folderId && existing.onedrive_id !== folderId && !this.aliasPaths.has(key)) {
         check(await db().from("firms").update({ onedrive_id: folderId }).eq("id", existing.id), "firm update");
         existing.onedrive_id = folderId;
       }
@@ -341,7 +349,7 @@ class Mirror {
         flagFixes.push(d);
       }
     }
-    for (const f of [...this.firmsByPath.values()]) {
+    for (const f of new Set(this.firmsByPath.values())) {
       const np = rewrite(f.folder_path);
       if (np === null) continue;
       this.firmsByPath.delete(nfc(f.folder_path));
