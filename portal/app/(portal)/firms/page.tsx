@@ -48,6 +48,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
             <th>GP</th><th>Strategy</th><th>HQ</th><th>Region</th>
             <th title="GPE has a OneDrive folder for this GP">Folder</th>
             <th title="GPE has Word meeting notes on this GP">Notes</th>
+            <th title="Earliest meeting in the Word notes or the Outlook calendar (the calendar goes back to June 2023)">First GPE meeting</th>
             <th>Last GPE meeting</th>
             <th title="When the GP\u2019s Word meeting notes were last saved in OneDrive">Notes last saved</th>
             <th>LinkedIn</th>
@@ -64,6 +65,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/firms">) {
                 <td className="small">{f.region || <span className="muted">—</span>}</td>
                 <td className="small">{yesNo(f.has_folder)}</td>
                 <td className="small">{yesNo(f.has_notes)}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.first_meeting) || <span className="muted">—</span>}</td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.last_meeting) || <span className="muted">—</span>}</td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{easternDate(f.notes_saved_at) || <span className="muted">—</span>}</td>
                 <td><LinkedInLink href={f.linkedin_url} label="Page" /></td>
