@@ -101,7 +101,9 @@ export async function readPipeline(
     let firmId = e?.firmId ?? byName.get(name.toLowerCase()) ?? null;
     if (firmId && visible && !visible.has(firmId)) firmId = null;
     let dateEstimate: PipelineRow["dateEstimate"] = null, dateBasis: string | null = null;
-    if (d >= 0 && (cells[d] === null || cells[d] === "") && e?.firstSeen) {
+    // Trey now fills in Initial Review Date himself and leaves some rows blank on purpose
+    // (GPs that may not be raising now), so our estimates are off unless USE_DATE_ESTIMATES is set.
+    if (USE_DATE_ESTIMATES && d >= 0 && (cells[d] === null || cells[d] === "") && e?.firstSeen) {
       cells[d] = e.firstSeen;
       dateEstimate = e.level === "deal/fund" ? "deal" : "firm";
       dateBasis = v.kind === "admin" ? e.basis : null;
@@ -120,6 +122,8 @@ export async function readPipeline(
   }
   return { columns, rows: out, key, updatedAt };
 }
+
+const USE_DATE_ESTIMATES = false;
 
 type FirstSeen = { firm: string; project: string; firmId: number | null; firstSeen: string | null; level: string | null; basis: string | null };
 const seenKey = (firm: string, project: string) => `${firm.trim().toLowerCase()}|${project.trim().toLowerCase()}`;
