@@ -46,7 +46,7 @@ export default async function Overview() {
       <section style={{ marginTop: "1.25rem" }}>
         <h2>Recent GPE meetings <Link className="small" href="/firms?sort=meeting">See all</Link></h2>
         <table className="list">
-          <thead><tr><th>GP</th><th>Strategy</th><th>HQ</th><th>Region</th><th title="Earliest meeting in the Word notes or the Outlook calendar (the calendar goes back to June 2023)">First GPE meeting</th><th>Last GPE meeting</th><th title="When the GP\u2019s Word meeting notes were last saved in OneDrive">Notes last saved</th></tr></thead>
+          <thead><tr><th>GP</th><th>Strategy</th><th>HQ</th><th>Region</th><th>Last GPE meeting</th><th title="When the GP\u2019s Word meeting notes were last saved in OneDrive">Notes last saved</th><th title="Earliest meeting in the Word notes or the Outlook calendar (the calendar goes back to June 2023)">First GPE meeting</th></tr></thead>
           <tbody>
             {meetings.map((f) => (
               <tr key={f.id}>
@@ -54,12 +54,12 @@ export default async function Overview() {
                 <td className="small">{f.strategy || <span className="muted">—</span>}</td>
                 <td className="small" title={f.geography ?? undefined}>{hqText(f) || <span className="muted">—</span>}{v.kind === "admin" && f.hq_estimated && hqText(f) && <span className="muted" title="Estimated HQ; confirm it on the GP\u2019s edit page"> (est.)</span>}</td>
                 <td className="small">{f.region || <span className="muted">—</span>}</td>
-                <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.first_meeting) || <span className="muted">—</span>}</td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.last_meeting)}<div className="muted">{source(f)}</div></td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>{easternDate(f.notes_saved_at) || <span className="muted">—</span>}</td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>{date(f.first_meeting) || <span className="muted">—</span>}</td>
               </tr>
             ))}
-            {!meetings.length && <tr><td colSpan={6} className="muted">No meetings yet.</td></tr>}
+            {!meetings.length && <tr><td colSpan={7} className="muted">No meetings yet.</td></tr>}
           </tbody>
         </table>
       </section>
